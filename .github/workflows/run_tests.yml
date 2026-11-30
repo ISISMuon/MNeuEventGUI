@@ -22,43 +22,14 @@ jobs:
         with:
           # Needed to get tags so that git describe works during package build
           fetch-depth: "0"
-
-      - name: Get Date
-        id: get-date
-        run: |
-          echo "::set-output name=date::$(/bin/date -u "+%Y%V")"
-        shell: bash
-
-      - name: Create yml file
-        shell: bash -l {0}
-        run: |
-          python tools/create_conda_yml.py ${{ matrix.python_version }}
-          pwd
-          ls
-          cat MNeuEventGUI-dev.yml
-
-      - name: Setup Conda
-        uses: conda-incubator/setup-miniconda@v3
+      - name: set up Python
+        uses: actions/setup-python@v2
         with:
-          auto-update-conda: true
-          environment-file: MNeuEventGUI-dev.yml
+          python-version: ${{ matrix.python-version }}
 
-      - name: check install
-        shell: bash -el {0}
-        run:
-             conda info
-
-      - name: check install 2
-        shell: pwsh
-        run:
-             conda list
-
-      - name: compile
-        shell: bash -l {0}
+      - name: install MNeuEventGUI 
         run:  |
-            conda activate test
-            python -m pip install .
-            python -V
+            python -m pip install .[dev]
 
       - name: Disable mandb
         if: ${{ matrix.os  == 'ubuntu-latest' }}
@@ -74,7 +45,6 @@ jobs:
 
       - name: run tests
         timeout-minutes: 10
-        shell: bash -l {0}
         run:  |
              python -m pytest
 

@@ -23,6 +23,9 @@ authors = [{name='Anthony Lim', email='anthony.lim@stfc.ac.uk'}, {name='Alex H. 
 description = 'GUI for reading, filtering, and writing ISIS event mode data.'
 readme = 'README.md'
 
+[project.optional-dependencies]
+dev = ['pytest==9.2.0', 'selenium==4.52.0']
+
 [tool.ruff]
 line-length = 79
 
