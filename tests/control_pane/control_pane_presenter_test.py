@@ -222,7 +222,7 @@ class ControlPanePresenterTest(TestHelper):
         self.data.set_time_type(1, 'exclude')
         self.data.add_time_filter(1, 'first', 0.01, 0.02)
         self.data.set_ampl_baseline(1, 2.7)
-        self.data.set_histogram_settings(0, 0.5, 15.22, 1024)
+        self.data.set_histogram_settings(1, 0.5, 15.22, 1024)
 
         (data, log_data, amp, state,
          min_time, max_time,

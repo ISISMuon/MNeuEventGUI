@@ -89,9 +89,10 @@ class MainAppPresenter:
             return ''
         dtype = name[0]
         file = name[1:]
+        num_batches = self.control.num_batches
 
         saved = file
-        if dtype == 'n':
+        if dtype == 'n' and num_batches > 1:
             # a separate file for each batch, with its index
             saved = ', '.join(batch_file_names(file,
                                                self.control.num_batches))
@@ -99,7 +100,10 @@ class MainAppPresenter:
         print("saving to ", saved)
         try:
             if dtype == "n":
-                data.save('all', file, nexus_v3=False)
+                if num_batches == 1:
+                    data.save(0, file, nexus_v3=False)
+                else:
+                    data.save('all', file, nexus_v3=False)
             elif dtype == 'j':
                 data.save_filters(active, file)
         except Exception as error:
