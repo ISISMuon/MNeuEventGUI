@@ -51,7 +51,7 @@ class AmpPresenter(PresenterTemplate):
         value = float(value)
         if value == self.load(self.data._dict(batch)['amplitudes']):
             return False
-        self.data.set_amps_baseline(batch, value)
+        self.data.set_ampl_baseline(batch, value)
         return True
 
     def plot(self, data):

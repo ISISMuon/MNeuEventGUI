@@ -288,7 +288,7 @@ class FilterPresenterBatchTest(TestHelper):
 
     def test_values(self):
         self.data.add_time_filter(1, 'first', 0.01, 0.02)
-        self.data.set_amps_baseline(1, 2.7)
+        self.data.set_ampl_baseline(1, 2.7)
         time_data, _, amp, *_ = self.presenter.values(1)
         self.assertEqual(time_data, [{'Name' + TT: 'first',
                                       'Start' + TT: 0.01,
@@ -361,13 +361,13 @@ class FilterPresenterBatchTest(TestHelper):
                                                  0., 32.768, 2048, 1))
 
     def test_n_events(self):
-        self.data.set_amps_baseline(1, 2500.)
+        self.data.set_ampl_baseline(1, 2500.)
         self.data.calculate()
         self.assertEqual(self.presenter.n_events(1).children,
                          'Events in this batch: 7,944')
 
     def test_calculate(self):
-        self.data.set_amps_baseline(1, 2500.)
+        self.data.set_ampl_baseline(1, 2500.)
         result = self.presenter.calculate(1, 1)
         self.assertEqual(result.children, 'Events in this batch: 7,944')
         # every batch is calculated
