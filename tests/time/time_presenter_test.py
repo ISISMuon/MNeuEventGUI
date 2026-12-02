@@ -229,8 +229,8 @@ class TimePresenterTest(TestHelper):
         self.assertEqual(self.presenter.update_state('Include', False, 0),
                          (no_update, no_update))
 
-    def test_show_state(self):
-        self.presenter.show_state('Exclude')
+    def test_set_state_name(self):
+        self.presenter.set_state_name('Exclude')
         cols = self.presenter.cols.get_column_dict
         self.assertEqual(cols[2]['headerName'], 'Exclude Filter details')
         # the data is not changed

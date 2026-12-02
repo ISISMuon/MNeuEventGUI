@@ -6,7 +6,7 @@ from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.plot_area.presenter import PlotAreaPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
-from MNeuEventGUI.time.presenter import TIME_TABLE, TimePresenter
+from MNeuEventGUI.time.presenter import NS_TO_S, TIME_TABLE, TimePresenter
 from MNeuEventGUI.utils.batch import (
     INITIAL_BATCHES,
     batch_colour,
@@ -54,32 +54,36 @@ class ControlPanePresenter(PresenterTemplate):
         so this is updated when a batch is added or removed)
         :returns: the dropdown options, if the previous, next and
         remove buttons are disabled and the style of the mark
-        showing the active batch's colour
+        showing the active batch's colour. The previous and next
+        buttons wrap around, so are only disabled if there is
+        one batch.
         """
-        last = self.num_batches - 1
+        single = self.num_batches == 1
         return (self.batch_options(),
-                active == 0,
-                active == last,
-                last == 0,
+                single,
+                single,
+                single,
                 ControlPaneView.swatch_style(active))
 
     def previous_batch(self, n_clicks, active):
         """
-        Moves to the previous batch.
+        Moves to the previous batch, wrapping
+        around to the last batch from the first.
         :param n_clicks: the number of clicks of the previous button
         :param active: the index of the active batch
         :returns: the index of the new active batch
         """
-        return active - 1 if active > 0 else no_update
+        return (active - 1) % self.num_batches
 
     def next_batch(self, n_clicks, active):
         """
-        Moves to the next batch.
+        Moves to the next batch, wrapping
+        around to the first batch from the last.
         :param n_clicks: the number of clicks of the next button
         :param active: the index of the active batch
         :returns: the index of the new active batch
         """
-        return active + 1 if active < self.num_batches - 1 else no_update
+        return (active + 1) % self.num_batches
 
     def add_batch(self, n_clicks=None):
         """
@@ -202,8 +206,8 @@ class ControlPanePresenter(PresenterTemplate):
             filters = self._data._dict(batch)
             if start or not (filters["time_filters"]
                              or filters["sample_log_filters"]):
-                start = [x * 1e-9 for x in start]
-                stop = [x * 1e-9 for x in stop]
+                start = [x * NS_TO_S for x in start]
+                stop = [x * NS_TO_S for x in stop]
                 self.add_filter_shading(batch, start, stop,
                                         log_data[batch], names,
                                         batch == active)
@@ -284,7 +288,7 @@ class ControlPanePresenter(PresenterTemplate):
         return self._filters.no_events_str
 
     @staticmethod
-    def _keep_text(x, filters, state):
+    def _hover_txt(x, filters, state):
         """
         Gets the text for if a batch keeps the data
         at a point, and which filters add/remove it.
@@ -327,7 +331,7 @@ class ControlPanePresenter(PresenterTemplate):
             filters = self._data._dict(batch)
             rows = self._filters._time.load(filters['time_filters'])
             lines.append(f'{batch_label(batch)}: '
-                         + self._keep_text(pt['x'], rows,
+                         + self._hover_txt(pt['x'], rows,
                                            filters['time_filter_type']))
 
         children = self._view.hover_text(pt, lines)

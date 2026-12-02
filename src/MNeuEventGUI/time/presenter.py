@@ -10,6 +10,8 @@ from MNeuEventGUI.table.presenter import TablePresenter
 from MNeuEventGUI.time.view import TimeView
 
 TIME_TABLE = 'time-table'
+# converts times in nanoseconds (as stored in the data) to seconds
+NS_TO_S = 1e-9
 
 
 class TimePresenter(TablePresenter):
@@ -59,7 +61,7 @@ class TimePresenter(TablePresenter):
         """
         self.data = data
         # set allowed time range for filters
-        times = self.data.dataset.get_frame_times() * 1e-9
+        times = self.data.dataset.get_frame_times() * NS_TO_S
         frame_length = 32.e-6
         self.set_time_range(times[0], times[-1] + frame_length)
 
@@ -125,7 +127,7 @@ class TimePresenter(TablePresenter):
         """
         return [data['Start_' + TIME_TABLE], data['End_' + TIME_TABLE]]
 
-    def show_state(self, value):
+    def set_state_name(self, value):
         """
         Sets the group name in the table, without
         changing the data.
@@ -142,7 +144,7 @@ class TimePresenter(TablePresenter):
         (expect either Include or Exclude)
         :param batch: the index of the active batch
         """
-        self.show_state(value)
+        self.set_state_name(value)
         if self.data is None:
             return
         self.data.set_time_type(batch, value)

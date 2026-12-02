@@ -462,6 +462,10 @@ class FilterPresenterBatchTest(TestHelper):
         self.data.add_time_filter(1, 'first', 0.01, 0.02)
         self.assertTrue(self.presenter.has_filters())
 
+    def test_has_filters_amplitude(self):
+        self.presenter.edit_amp(2.5, 1)
+        self.assertTrue(self.presenter.has_filters())
+
     def test_has_filters_no_data(self):
         self.assertFalse(FilterPresenter().has_filters())
 

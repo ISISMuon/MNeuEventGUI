@@ -197,7 +197,7 @@ class FilterPresenter(PresenterTemplate):
         filters = self._data._dict(batch)
         state = filters["time_filter_type"]
         time_data = self._time.load(filters["time_filters"])
-        self._time.show_state(state)
+        self._time.set_state_name(state)
 
         log_data = self._log.load(filters["sample_log_filters"])
         amp_data = self._amp.load(filters["amplitudes"])
@@ -210,13 +210,15 @@ class FilterPresenter(PresenterTemplate):
 
     def has_filters(self):
         """
-        :returns: if any batch has a time or sample log filter
+        :returns: if any batch has a time, sample log
+        or amplitude filter
         """
         if self._data is None:
             return False
         for batch in range(len(self._batches)):
             filters = self._data._dict(batch)
-            if filters['time_filters'] or filters['sample_log_filters']:
+            if (filters['time_filters'] or filters['sample_log_filters']
+                    or filters['amplitudes']):
                 return True
         return False
 

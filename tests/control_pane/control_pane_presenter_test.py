@@ -275,14 +275,12 @@ class BatchControlsTest(TestHelper):
         self.assertEqual(swatch['backgroundColor'], batch_colour(1))
 
     def test_batch_controls_ends(self):
-        _, prev_disabled, next_disabled, _, _ = \
-            self.presenter.batch_controls(0, 3)
-        self.assertTrue(prev_disabled)
-        self.assertFalse(next_disabled)
-        _, prev_disabled, next_disabled, _, _ = \
-            self.presenter.batch_controls(2, 3)
-        self.assertFalse(prev_disabled)
-        self.assertTrue(next_disabled)
+        # the previous and next buttons wrap around
+        for active in (0, 2):
+            _, prev_disabled, next_disabled, _, _ = \
+                self.presenter.batch_controls(active, 3)
+            self.assertFalse(prev_disabled)
+            self.assertFalse(next_disabled)
 
     def test_batch_controls_only_batch(self):
         presenter = ControlPanePresenter()
@@ -297,13 +295,15 @@ class BatchControlsTest(TestHelper):
         self.assertEqual(self.presenter.next_batch(1, 0), 1)
 
     def test_next_batch_at_end(self):
-        self.assertEqual(self.presenter.next_batch(1, 2), no_update)
+        # wraps around to the first batch
+        self.assertEqual(self.presenter.next_batch(1, 2), 0)
 
     def test_previous_batch(self):
         self.assertEqual(self.presenter.previous_batch(1, 2), 1)
 
     def test_previous_batch_at_start(self):
-        self.assertEqual(self.presenter.previous_batch(1, 0), no_update)
+        # wraps around to the last batch
+        self.assertEqual(self.presenter.previous_batch(1, 0), 2)
 
     def test_add_batch(self):
         active, num_batches = self.presenter.add_batch(1)
