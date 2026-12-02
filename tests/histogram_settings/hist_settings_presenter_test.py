@@ -1,4 +1,6 @@
 """Tests for the histogram settings presenter."""
+import unittest
+
 from MNeuEventLib import BatchData
 
 from MNeuEventGUI.histogram_settings.presenter import HistSettingsPresenter
@@ -89,3 +91,7 @@ class HistogramSettingsPresenterBatchTest(TestHelper):
     def test_set_values_no_data(self):
         presenter = HistSettingsPresenter()
         self.assertFalse(presenter.set_values(0.5, 15.22, 1024, 0))
+
+
+if __name__ == '__main__':
+    unittest.main()

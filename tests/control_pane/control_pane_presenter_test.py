@@ -79,17 +79,37 @@ class ControlPanePresenterTest(TestHelper):
 
     def mock_plot(self):
         self.presenter._plot.new_plot = mock.Mock()
+        self.presenter._plot.plot = mock.Mock()
         self.presenter.add_filter_shading = mock.Mock()
 
     def test_make_plot_with_real_plot(self):
         self.data.add_log_filter(0, 'log_temp', 'Temp', 36., 37.)
         self.data.add_time_filter(1, 'first', 1., 4.)
-        self.make_plot()
+        fig = self.presenter.make_plot([], [], False, 0)
+
+        self.assertEqual([trace.name for trace in fig.data], ['Temp'])
+        rects = [shape for shape in fig.layout.shapes
+                 if shape.type == 'rect']
+        # one shaded region per batch, with the active batch last
+        self.assertEqual([rect.fillcolor for rect in rects],
+                         [batch_colour(1), batch_colour(2),
+                          batch_colour(0)])
+        # the log filter for batch 0 is drawn with two lines
+        lines = [shape.y0 for shape in fig.layout.shapes
+                 if shape.type == 'line']
+        self.assertEqual(lines, [36., 37.])
 
     def test_clear(self):
+        filters = self.presenter._filters
+        self.assertIsNotNone(self.presenter._data)
+        self.assertIsNotNone(filters._data)
+        self.assertIsNotNone(filters._time.data)
+        self.assertIsNotNone(filters._log.data)
+        self.assertIsNotNone(filters._amp.data)
+        self.assertIsNotNone(filters._hist_settings.data)
+
         self.presenter.clear()
         self.assertEqual(self.presenter._data, None)
-        filters = self.presenter._filters
         self.assertEqual(filters._data, None)
         self.assertEqual(filters._time.data, None)
         self.assertEqual(filters._log.data, None)
@@ -135,8 +155,7 @@ class ControlPanePresenterTest(TestHelper):
         self.assertEqual(names, ['B', 'Temp', 'I'])
 
     def test_make_plot_empty_data(self):
-        self.presenter._plot.plot = mock.Mock()
-        self.presenter.add_filter_shading = mock.Mock()
+        self.mock_plot()
         self.presenter.clear()
 
         self.make_plot()
@@ -267,61 +286,6 @@ class BatchPlotTest(TestHelper):
                  self.presenter.add_filter_shading.call_args_list]
         self.assertEqual([call[0] for call in calls], [0, 1])
         self.assertEqual([call[-1] for call in calls], [False, True])
-
-
-class AddFilterShadingTest(TestHelper):
-    """
-    Tests for the shaded regions of a single batch.
-    """
-
-    def setUp(self):
-        self.data = BatchData(FILE, 64, NUM_BATCHES)
-        self.presenter = ControlPanePresenter(NUM_BATCHES)
-        self.presenter.set_data(self.data)
-        self.plot = mock.Mock()
-        self.plot._min = 0.
-        self.plot._max = 4.
-        self.presenter._plot = self.plot
-
-    def test_none(self):
-        self.presenter.add_filter_shading(1, [], [], [], ['Temp'], True)
-        self.plot.add_shaded_region.assert_called_once_with(
-            0., 4., batch_colour(1), True)
-        self.plot.add_rect.assert_not_called()
-        self.plot.add_band.assert_not_called()
-
-    def test_time(self):
-        self.presenter.add_filter_shading(2, [1, 3], [2, 4], [],
-                                          ['Temp'], False)
-        self.assertEqual(self.plot.add_shaded_region.call_args_list,
-                         [mock.call(1, 2, batch_colour(2), False),
-                          mock.call(3, 4, batch_colour(2), False)])
-        self.plot.add_rect.assert_not_called()
-
-    def test_log(self):
-        self.presenter.add_filter_shading(0, [1], [2], [B_ROW],
-                                          ['B'], True)
-        self.plot.add_shaded_region.assert_not_called()
-        self.plot.add_band.assert_not_called()
-        self.plot.add_rect.assert_called_once_with(
-            1, 0.6, 2, 1., '', batch_colour(0), True)
-        self.assertEqual(self.plot.add_hline.call_args_list,
-                         [mock.call(0.6, row=1, colour=batch_colour(0)),
-                          mock.call(1., row=1, colour=batch_colour(0))])
-
-    def test_log_on_second_subplot(self):
-        # the batch only filters on the second sample log,
-        # so the first is shaded for the full height
-        self.presenter.add_filter_shading(1, [1], [2], [B_ROW],
-                                          ['Temp', 'B'], False)
-        self.assertEqual(self.plot.add_rect.call_args_list,
-                         [mock.call(1, 0, 2, 1, '', batch_colour(1),
-                                    False, domain=True),
-                          mock.call(1, 0.6, 2, 1., '2', batch_colour(1),
-                                    False)])
-        self.assertEqual(self.plot.add_hline.call_args_list,
-                         [mock.call(0.6, row=2, colour=batch_colour(1)),
-                          mock.call(1., row=2, colour=batch_colour(1))])
 
 
 class DisplayHoverTest(TestHelper):

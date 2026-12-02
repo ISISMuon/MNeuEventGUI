@@ -135,7 +135,7 @@ class FilterPresenter(PresenterTemplate):
         self._batches[batch]['n_events'] = None
         return self.no_events_str
 
-    def fill(self, active, num_batches=None):
+    def load_batch_values(self, active, num_batches=None):
         """
         Gets the values for the widgets when the active
         batch changes (or a batch is added or removed).
@@ -189,9 +189,8 @@ class FilterPresenter(PresenterTemplate):
         time and number of bins) and the table headers
         """
         filters = self._data._dict(batch)
-        state = filters["time_filter_type"]
         time_data = self._time.load(filters["time_filters"])
-        self._time.set_state_name(state)
+        state = self._time.load_state(batch)
 
         log_data = self._log.load(filters["sample_log_filters"])
         amp_data = self._amp.load(filters["amplitudes"])

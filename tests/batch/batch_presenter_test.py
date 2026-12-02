@@ -115,7 +115,7 @@ class BatchPresenterTest(TestHelper):
         self.assertEqual(list(self.data._dict(3)['time_filters']),
                          ['filter 1'])
         # and shown
-        self.assertEqual(len(self.filters.fill(3)[0]), 1)
+        self.assertEqual(len(self.filters.load_batch_values(3)[0]), 1)
 
     def test_add_batch_no_data(self):
         presenter = BatchPresenter(FilterPresenter())

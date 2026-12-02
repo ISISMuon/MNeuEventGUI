@@ -176,12 +176,14 @@ class MainAppPresenterTest(TestHelper):
         """
         self.assertEqual(list(result[5:10]), list(expected))
 
-    def assert_headers(self, result):
+    def assert_headers(self, result, state='Include'):
         """
-        Check the column headers.
+        Check the time filter table's column headers.
         :param result: the values returned by load_nxs
+        :param state: the expected time filter type
         """
-        self.assertEqual(len(result[10]), 3)
+        self.assertEqual([group['headerName'] for group in result[10]],
+                         ['', 'Name', f'{state} Filter details'])
 
     def test_load_nxs(self):
 
@@ -213,6 +215,7 @@ class MainAppPresenterTest(TestHelper):
         # shows the active batch
         result = app.load_nxs(FILE, DEBUG, 1)
         self.assert_settings(result, [2.7, 'Exclude', 0.5, 15.22, 1024])
+        self.assert_headers(result, 'Exclude')
         # the other batches are unchanged
         result = app.load_nxs(FILE, DEBUG, 0)
         self.assert_settings(result, DEFAULT_SETTINGS)

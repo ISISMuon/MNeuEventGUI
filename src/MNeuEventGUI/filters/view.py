@@ -93,7 +93,7 @@ class FilterView(ViewTemplate):
         callback(widgets,
                  [Input(ACTIVE, 'value'),
                   Input(NUM_BATCHES, 'data')],
-                 prevent_initial_call=True)(presenter.fill)
+                 prevent_initial_call=True)(presenter.load_batch_values)
 
         # load a filter file into the active batch
         callback(widgets,

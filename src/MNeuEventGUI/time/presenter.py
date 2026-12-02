@@ -127,14 +127,24 @@ class TimePresenter(TablePresenter):
         """
         return [data['Start_' + TIME_TABLE], data['End_' + TIME_TABLE]]
 
-    def set_state_name(self, value):
+    def _set_state_name(self, value):
         """
-        Sets the group name in the table, without
-        changing the data.
+        Sets the group name in the table.
         :param value: the updated part of the table name
         (expect either Include or Exclude)
         """
         self.cols.set_title(2, f'{value} Filter details')
+
+    def load_state(self, batch):
+        """
+        Sets the group name in the table from a batch's
+        filter type in the data, so that they match.
+        :param batch: the index of the batch
+        :returns: the batch's filter type
+        """
+        state = self.data._dict(batch)['time_filter_type']
+        self._set_state_name(state)
+        return state
 
     def set_state(self, value, batch):
         """
@@ -144,7 +154,7 @@ class TimePresenter(TablePresenter):
         (expect either Include or Exclude)
         :param batch: the index of the active batch
         """
-        self.set_state_name(value)
+        self._set_state_name(value)
         if self.data is None:
             return
         self.data.set_time_type(batch, value)
