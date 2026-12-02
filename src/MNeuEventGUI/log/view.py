@@ -1,9 +1,9 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
+from MNeuEventGUI.batch.presenter import ACTIVE
 from MNeuEventGUI.plot_area.view import PLOT
 from MNeuEventGUI.table.view import ADD, TableView
-from MNeuEventGUI.utils.batch import ACTIVE
 
 
 class LogView(TableView):

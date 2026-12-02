@@ -439,7 +439,7 @@ class MainAppPresenterTest(TestHelper):
     def test_save_filters_after_removing_a_batch(self):
         app = MainAppPresenter(dummy_open, NUM_BATCHES)
         _ = app.load_nxs(FILE, DEBUG, 0)
-        app.control.remove_batch(None, 0)
+        app.control._batch.remove_batch(None, 0)
 
         # the last batch is now at index 1
         data = app.load.get_data
@@ -453,7 +453,7 @@ class MainAppPresenterTest(TestHelper):
 
     def test_load_nxs_uses_current_batches(self):
         app = MainAppPresenter(dummy_open)
-        app.control.add_batch()
+        app.control._batch.add_batch()
         app.load_nxs(FILE, DEBUG, 1)
         self.assertEqual(len(app.load.get_data), 2)
 

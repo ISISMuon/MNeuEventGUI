@@ -1,18 +1,18 @@
 from dash import no_update
 from MNeuEventLib import _get_filter_times
 
+from MNeuEventGUI.batch.presenter import (
+    INITIAL_BATCHES,
+    BatchPresenter,
+    batch_colour,
+    batch_label,
+)
 from MNeuEventGUI.control_pane.view import ControlPaneView
 from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.plot_area.presenter import PlotAreaPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.time.presenter import NS_TO_S, TIME_TABLE, TimePresenter
-from MNeuEventGUI.utils.batch import (
-    INITIAL_BATCHES,
-    batch_colour,
-    batch_label,
-)
-from MNeuEventGUI.utils.errors import GUIError
 
 
 class ControlPanePresenter(PresenterTemplate):
@@ -24,7 +24,7 @@ class ControlPanePresenter(PresenterTemplate):
     pattern.
 
     There is one set of filter widgets, which shows the
-    active batch (see utils/batch.py).
+    active batch (see batch/presenter.py).
     """
     def __init__(self, num_batches=INITIAL_BATCHES):
         """
@@ -33,90 +33,17 @@ class ControlPanePresenter(PresenterTemplate):
         :param num_batches: the number of batches to start with
         """
         self._data = None
-        self.num_batches = num_batches
         self._filters = FilterPresenter(num_batches)
+        self._batch = BatchPresenter(self._filters, num_batches)
         self._plot = PlotAreaPresenter('main')
         self._view = ControlPaneView(self)
 
-    def batch_options(self):
+    @property
+    def num_batches(self):
         """
-        :returns: the options for the dropdown for
-        choosing the batch (one for each batch)
+        :returns: the number of batches
         """
-        return [{'label': batch_label(index), 'value': index}
-                for index in range(self.num_batches)]
-
-    def batch_controls(self, active, num_batches=None):
-        """
-        Gets the state of the controls for choosing the batch.
-        :param active: the index of the active batch
-        :param num_batches: the number of batches (only used
-        so this is updated when a batch is added or removed)
-        :returns: the dropdown options, if the previous, next and
-        remove buttons are disabled and the style of the mark
-        showing the active batch's colour. The previous and next
-        buttons wrap around, so are only disabled if there is
-        one batch.
-        """
-        single = self.num_batches == 1
-        return (self.batch_options(),
-                single,
-                single,
-                single,
-                ControlPaneView.swatch_style(active))
-
-    def previous_batch(self, n_clicks, active):
-        """
-        Moves to the previous batch, wrapping
-        around to the last batch from the first.
-        :param n_clicks: the number of clicks of the previous button
-        :param active: the index of the active batch
-        :returns: the index of the new active batch
-        """
-        return (active - 1) % self.num_batches
-
-    def next_batch(self, n_clicks, active):
-        """
-        Moves to the next batch, wrapping
-        around to the first batch from the last.
-        :param n_clicks: the number of clicks of the next button
-        :param active: the index of the active batch
-        :returns: the index of the new active batch
-        """
-        return (active + 1) % self.num_batches
-
-    def add_batch(self, n_clicks=None):
-        """
-        Adds a batch, after the existing batches,
-        and makes it the active one.
-        :param n_clicks: the number of clicks of the add button
-        :returns: the index of the active batch and
-        the number of batches
-        """
-        if self._data is not None:
-            self._data.add_batch()
-        self._filters.add_batch()
-        self.num_batches += 1
-        return self.num_batches - 1, self.num_batches
-
-    def remove_batch(self, n_clicks, active):
-        """
-        Removes the active batch. The later batches move
-        down by one. The next batch (or the previous one,
-        if it was the last) becomes active.
-        :param n_clicks: the number of clicks of the remove button
-        :param active: the index of the batch to remove
-        :returns: the index of the active batch and
-        the number of batches
-        :raises GUIError: if it is the only batch
-        """
-        if self.num_batches == 1:
-            raise GUIError('The only batch cannot be removed.')
-        if self._data is not None:
-            self._data.remove_batch(active)
-        self._filters.remove_batch(active)
-        self.num_batches -= 1
-        return min(active, self.num_batches - 1), self.num_batches
+        return self._batch.num_batches
 
     def clear(self):
         """
@@ -125,6 +52,7 @@ class ControlPanePresenter(PresenterTemplate):
         """
         self._data = None
         self._filters.clear()
+        self._batch.clear()
 
     def empty(self):
         """
@@ -271,6 +199,7 @@ class ControlPanePresenter(PresenterTemplate):
         self._plot.reset_plot_range()
         self._data = data
         self._filters.set_data(data)
+        self._batch.set_data(data)
 
     @property
     def headers(self):

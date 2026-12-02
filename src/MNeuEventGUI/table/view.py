@@ -2,7 +2,7 @@ import dash_ag_grid as dag
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
-from MNeuEventGUI.utils.batch import ACTIVE
+from MNeuEventGUI.batch.presenter import ACTIVE
 from MNeuEventGUI.view_template import ViewTemplate
 
 # suffixes for the IDs of the table's components

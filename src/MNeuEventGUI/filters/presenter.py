@@ -2,12 +2,12 @@ from dash import no_update
 from dash.exceptions import PreventUpdate
 
 from MNeuEventGUI.amp.presenter import AmpPresenter
+from MNeuEventGUI.batch.presenter import INITIAL_BATCHES
 from MNeuEventGUI.filters.view import FilterView
 from MNeuEventGUI.histogram_settings.presenter import HistSettingsPresenter
 from MNeuEventGUI.log.presenter import LOG_TABLE, LogPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.time.presenter import TIME_TABLE, TimePresenter
-from MNeuEventGUI.utils.batch import INITIAL_BATCHES
 from MNeuEventGUI.utils.errors import GUIError
 
 
@@ -16,12 +16,6 @@ def new_batch_state():
     :returns: the state of the widgets for a new batch
     that is not kept in the data
     """
-    # file: the name of the loaded filter file ('' if none),
-    # time/log/amp: the filters the file had, so we know if
-    # the batch still matches it,
-    # n_events: the number of events when it was last calculated
-    # (None if the filters have changed since). This is kept
-    # because the data's results are reset when any batch changes.
     return {'file': '', 'time': [], 'log': [], 'amp': 0,
             'n_events': None}
 
@@ -34,7 +28,7 @@ class FilterPresenter(PresenterTemplate):
 
     The widgets are shared by all of the batches and show
     the active batch, so the callbacks are given the index
-    of the active batch (see utils/batch.py).
+    of the active batch (see batch/presenter.py).
     """
     def __init__(self, num_batches=INITIAL_BATCHES):
         """

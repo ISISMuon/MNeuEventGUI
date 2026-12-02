@@ -1,9 +1,9 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
+from MNeuEventGUI.batch.presenter import ACTIVE, NUM_BATCHES
 from MNeuEventGUI.table.view import ADD, CHANGED_STATE
 from MNeuEventGUI.time.view import DROPDOWN
-from MNeuEventGUI.utils.batch import ACTIVE, NUM_BATCHES
 from MNeuEventGUI.view_template import ViewTemplate
 
 # the ID of the filter widget

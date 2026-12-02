@@ -1,7 +1,7 @@
 from dash import Input, Output, State, callback, dcc, html
 
+from MNeuEventGUI.batch.presenter import ACTIVE
 from MNeuEventGUI.table.view import CHANGED_STATE, TableView
-from MNeuEventGUI.utils.batch import ACTIVE
 
 # suffix for the ID of the filter type dropdown
 DROPDOWN = '_dropdown'

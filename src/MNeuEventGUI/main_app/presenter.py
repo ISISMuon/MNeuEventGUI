@@ -1,9 +1,9 @@
 from dash import no_update
 
+from MNeuEventGUI.batch.presenter import INITIAL_BATCHES, batch_file_names
 from MNeuEventGUI.control_pane.presenter import ControlPanePresenter
 from MNeuEventGUI.load_bar.presenter import LoadBarPresenter
 from MNeuEventGUI.save_bar.presenter import SaveBarPresenter
-from MNeuEventGUI.utils.batch import INITIAL_BATCHES, batch_file_names
 from MNeuEventGUI.utils.errors import GUIError
 
 

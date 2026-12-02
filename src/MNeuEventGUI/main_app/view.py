@@ -2,6 +2,7 @@ import dash
 import dash_bootstrap_components as dbc
 from dash import Dash, Input, Output, State, callback, dcc, html
 
+from MNeuEventGUI.batch.presenter import ACTIVE
 from MNeuEventGUI.filters.view import FILTER_FILE
 from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.main_app.presenter import MainAppPresenter
@@ -9,7 +10,6 @@ from MNeuEventGUI.plot_area.view import PLOT
 from MNeuEventGUI.table.view import ADD
 from MNeuEventGUI.time.presenter import TIME_TABLE
 from MNeuEventGUI.time.view import DROPDOWN
-from MNeuEventGUI.utils.batch import ACTIVE
 from MNeuEventGUI.utils.errors import (
     DETAILS_BTN,
     DETAILS_COLLAPSE,

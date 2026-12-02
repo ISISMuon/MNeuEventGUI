@@ -1,9 +1,9 @@
 from collections import Counter
 from itertools import count
 
+from MNeuEventGUI.batch.presenter import batch_label
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.table.view import TableView
-from MNeuEventGUI.utils.batch import batch_label
 from MNeuEventGUI.utils.errors import GUIError
 
 

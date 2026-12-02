@@ -7,10 +7,9 @@ import numpy as np
 from dash import no_update
 from MNeuEventLib import BatchData
 
+from MNeuEventGUI.batch.presenter import batch_colour
 from MNeuEventGUI.control_pane.presenter import ControlPanePresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
-from MNeuEventGUI.utils.batch import batch_colour
-from MNeuEventGUI.utils.errors import GUIError
 
 current = os.path.dirname(os.path.realpath(__file__))
 parent = os.path.dirname(current)
@@ -245,9 +244,9 @@ class ControlPanePresenterTest(TestHelper):
         self.assertEqual(values[3], 'Include')
 
 
-class BatchControlsTest(TestHelper):
+class BatchPlotTest(TestHelper):
     """
-    Tests for choosing, adding and removing batches.
+    Tests for the plot after the batches change.
     """
 
     def setUp(self):
@@ -259,110 +258,8 @@ class BatchControlsTest(TestHelper):
         presenter = ControlPanePresenter()
         self.assertEqual(presenter.num_batches, 1)
 
-    def test_batch_options(self):
-        self.assertEqual(self.presenter.batch_options(),
-                         [{'label': 'Batch 0', 'value': 0},
-                          {'label': 'Batch 1', 'value': 1},
-                          {'label': 'Batch 2', 'value': 2}])
-
-    def test_batch_controls_middle(self):
-        (options, prev_disabled, next_disabled,
-         remove_disabled, swatch) = self.presenter.batch_controls(1, 3)
-        self.assertEqual(len(options), NUM_BATCHES)
-        self.assertFalse(prev_disabled)
-        self.assertFalse(next_disabled)
-        self.assertFalse(remove_disabled)
-        self.assertEqual(swatch['backgroundColor'], batch_colour(1))
-
-    def test_batch_controls_ends(self):
-        # the previous and next buttons wrap around
-        for active in (0, 2):
-            _, prev_disabled, next_disabled, _, _ = \
-                self.presenter.batch_controls(active, 3)
-            self.assertFalse(prev_disabled)
-            self.assertFalse(next_disabled)
-
-    def test_batch_controls_only_batch(self):
-        presenter = ControlPanePresenter()
-        _, prev_disabled, next_disabled, remove_disabled, _ = \
-            presenter.batch_controls(0, 1)
-        self.assertTrue(prev_disabled)
-        self.assertTrue(next_disabled)
-        # the only batch cannot be removed
-        self.assertTrue(remove_disabled)
-
-    def test_next_batch(self):
-        self.assertEqual(self.presenter.next_batch(1, 0), 1)
-
-    def test_next_batch_at_end(self):
-        # wraps around to the first batch
-        self.assertEqual(self.presenter.next_batch(1, 2), 0)
-
-    def test_previous_batch(self):
-        self.assertEqual(self.presenter.previous_batch(1, 2), 1)
-
-    def test_previous_batch_at_start(self):
-        # wraps around to the last batch
-        self.assertEqual(self.presenter.previous_batch(1, 0), 2)
-
-    def test_add_batch(self):
-        active, num_batches = self.presenter.add_batch(1)
-
-        self.assertEqual(num_batches, NUM_BATCHES + 1)
-        self.assertEqual(self.presenter.num_batches, NUM_BATCHES + 1)
-        self.assertEqual(len(self.data), NUM_BATCHES + 1)
-        # the new batch is made active
-        self.assertEqual(active, 3)
-        # the new batch can be edited
-        self.presenter._filters._time.add(3)
-        self.assertEqual(list(self.data._dict(3)['time_filters']),
-                         ['filter 1'])
-        # and shown
-        self.assertEqual(len(self.presenter._filters.fill(3)[0]), 1)
-
-    def test_add_batch_no_data(self):
-        presenter = ControlPanePresenter()
-        self.assertEqual(presenter.add_batch(), (1, 2))
-        self.assertEqual(len(presenter._filters._batches), 2)
-
-    def test_remove_batch(self):
-        self.data.add_time_filter(2, 'last', 0.1, 0.2)
-
-        active, num_batches = self.presenter.remove_batch(1, 1)
-
-        self.assertEqual(num_batches, NUM_BATCHES - 1)
-        self.assertEqual(self.presenter.num_batches, NUM_BATCHES - 1)
-        self.assertEqual(len(self.data), NUM_BATCHES - 1)
-        self.assertEqual(len(self.presenter._filters._batches),
-                         NUM_BATCHES - 1)
-        # the next batch becomes active, it has moved down
-        self.assertEqual(active, 1)
-        self.assertEqual(
-            list(self.presenter._filters._time.batch_filters(1)), ['last'])
-
-    def test_remove_last_batch(self):
-        active, _ = self.presenter.remove_batch(1, 2)
-        # there is no next batch, so the previous one becomes active
-        self.assertEqual(active, 1)
-
-    def test_remove_only_batch(self):
-        presenter = ControlPanePresenter()
-        with self.assertRaises(GUIError):
-            presenter.remove_batch(1, 0)
-        self.assertEqual(presenter.num_batches, 1)
-
-    def test_remove_batch_no_data(self):
-        presenter = ControlPanePresenter(2)
-        self.assertEqual(presenter.remove_batch(1, 0), (0, 1))
-
-    def test_remove_renumbers_options(self):
-        self.presenter.remove_batch(None, 0)
-        self.assertEqual(self.presenter.batch_options(),
-                         [{'label': 'Batch 0', 'value': 0},
-                          {'label': 'Batch 1', 'value': 1}])
-
     def test_make_plot_after_remove(self):
-        self.presenter.remove_batch(None, 0)
+        self.presenter._batch.remove_batch(None, 0)
         self.presenter._plot = mock.Mock()
         self.presenter.add_filter_shading = mock.Mock()
         self.presenter.make_plot([], [], False, 1)
