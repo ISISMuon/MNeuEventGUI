@@ -6,6 +6,8 @@ from MNeuEventGUI.plot_area.view import PlotAreaView
 from MNeuEventGUI.presenter_template import PresenterTemplate
 
 DEFAULT_COLOUR = 'PaleGreen'
+# the height of a plot that does not fill its container
+FIXED_HEIGHT = 900
 
 
 class PlotAreaPresenter(PresenterTemplate):
@@ -14,7 +16,7 @@ class PlotAreaPresenter(PresenterTemplate):
     This follows the MVP pattern.
     """
 
-    def __init__(self, ID):
+    def __init__(self, ID, fill=False):
         """
         Creates a Plot Area Presenter.
         This widget deals with plotly.
@@ -22,8 +24,11 @@ class PlotAreaPresenter(PresenterTemplate):
         way to tell them apart.
         :param ID: the ID (unique name) for
         the plot presenter.
+        :param fill: if the plot fills the height of
+        its container, instead of having a fixed one
         """
         self.ID = ID
+        self.fill = fill
         self._view = PlotAreaView(self)
         self.reset_plot_range()
         self.fig = None
@@ -181,8 +186,7 @@ class PlotAreaPresenter(PresenterTemplate):
                                  shared_xaxes=True,
                                  vertical_spacing=0.02,
                                  start_cell='top-left')
-        self._height = 900
-        self.fig.update_layout(height=self._height)
+        self.fig.update_layout(height=None if self.fill else FIXED_HEIGHT)
 
         # add data to the subplots
         for i, name in enumerate(labels):

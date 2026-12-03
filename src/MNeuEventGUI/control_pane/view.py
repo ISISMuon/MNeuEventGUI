@@ -41,23 +41,32 @@ class ControlPaneView(ViewTemplate):
                 presenter._filters.layout,
                 ],
                      id=presenter.component_id(CONTROLS),
-                     body=True,
-                     # the column is narrow, so the box is
-                     # given less padding than a card's default
-                     class_name='p-2',
+                     # the column is narrow, so the box is given
+                     # less padding than a card body's. The box is
+                     # no taller than the row, so the filters
+                     # scroll rather than the app (the controls
+                     # are the card's own children, so that they
+                     # can be sized by it)
+                     class_name='p-2 mh-100 w-100',
                      style=self.controls_style(False)),
             html.H5(NO_DATA,
                     id=presenter.component_id(CONTROLS_MSG),
                     style=self.message_style(False)),
             ],
-                           className='position-relative')
+                           className='position-relative w-100 d-flex '
+                                     'flex-column justify-content-center')
 
-        # setup the layout
+        # the row takes up the space left by the bars above and
+        # below it. The columns fill its height, so that the box
+        # can be capped at it and the plot can fill it
         return dbc.Row([
-                    dbc.Col(batches, width=filter_width),
-                    dbc.Col(presenter._plot.layout, width=12-filter_width)
+                    dbc.Col(batches, width=filter_width,
+                            class_name='d-flex mh-100'),
+                    dbc.Col(presenter._plot.layout, width=12-filter_width,
+                            class_name='d-flex mh-100')
                     ],
-                        className="g-0", align='center')
+                        className="g-0 flex-grow-1 overflow-hidden",
+                        style={'minHeight': 0})
 
     @staticmethod
     def controls_style(loaded):

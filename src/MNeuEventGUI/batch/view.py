@@ -54,7 +54,7 @@ class BatchView(ViewTemplate):
                          placeholder='Search batches',
                          # the bar wraps rather than squeezing the
                          # dropdown too narrow to read a batch's name
-                         style={'flex': '1 1 auto', 'minWidth': '7rem'}),
+                         style={'flex': '1 1 auto', 'minWidth': '6rem'}),
             icon_button('bi-chevron-right', presenter.component_id('next'),
                         'Next batch', next_disabled),
             icon_button('bi-plus-lg', presenter.component_id('add'),
@@ -62,7 +62,8 @@ class BatchView(ViewTemplate):
             icon_button('bi-trash', presenter.component_id('remove'),
                         'Remove this batch', remove_disabled),
             ],
-                        className='d-flex flex-wrap align-items-center mb-2')
+                        className='d-flex flex-wrap align-items-center '
+                                  'mb-2 flex-shrink-0')
 
     @staticmethod
     def swatch_style(colour):

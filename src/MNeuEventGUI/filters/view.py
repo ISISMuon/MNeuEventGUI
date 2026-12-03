@@ -34,36 +34,45 @@ class FilterView(ViewTemplate):
         :returns: the layout of the widget's
         GUI.
         """
+        accordion = dbc.Accordion([
+            dbc.AccordionItem(
+                [presenter._time.layout],
+                id=presenter.component_id(TIME_ITEM),
+                title=self.filter_title(TIME_TITLE, 0)),
+            dbc.AccordionItem(
+                [presenter._log.layout],
+                id=presenter.component_id(LOG_ITEM),
+                title=self.filter_title(LOG_TITLE, 0)),
+            dbc.AccordionItem(
+                [presenter._amp.layout],
+                id=presenter.component_id(AMP_ITEM),
+                title=self.filter_title(AMP_TITLE, 0)),
+            dbc.AccordionItem(
+                [presenter._hist_settings.layout],
+                title="Histogram settings"),
+            ],
+                                  start_collapsed=True)
+
         return html.Div(id=presenter.component_id(FILTERS), children=[
             dcc.Store(id=FILTER_FILE),
             html.P("",
                    id=presenter.component_id('title_test'),
                    hidden=True),
-            dbc.Accordion([
-                dbc.AccordionItem(
-                    [presenter._time.layout],
-                    id=presenter.component_id(TIME_ITEM),
-                    title=self.filter_title(TIME_TITLE, 0)),
-                dbc.AccordionItem(
-                    [presenter._log.layout],
-                    id=presenter.component_id(LOG_ITEM),
-                    title=self.filter_title(LOG_TITLE, 0)),
-                dbc.AccordionItem(
-                    [presenter._amp.layout],
-                    id=presenter.component_id(AMP_ITEM),
-                    title=self.filter_title(AMP_TITLE, 0)),
-                dbc.AccordionItem(
-                    [presenter._hist_settings.layout],
-                    title="Histogram settings"),
-                ],
-                         start_collapsed=True),
+            # the filters are the only part of the app that scrolls,
+            # so they take the space left by the button below them
+            html.Div(accordion,
+                     className='overflow-auto',
+                     style={'flex': '1 1 auto', 'minHeight': 0}),
             dbc.Button('Calculate',
                        id=presenter.component_id('calc_btn'),
                        color='primary',
-                       className='me-md-2'),
+                       className='me-md-2 mt-2 flex-shrink-0'),
             html.P(self.no_events_str,
-                   id=presenter.component_id('N_events')),
-            ])
+                   id=presenter.component_id('N_events'),
+                   className='mb-0 mt-2 flex-shrink-0'),
+            ],
+                        className='d-flex flex-column',
+                        style={'minHeight': 0})
 
     def set_callbacks(self, presenter):
         """

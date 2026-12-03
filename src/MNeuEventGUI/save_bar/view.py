@@ -33,5 +33,5 @@ class SaveBarView(ViewTemplate):
                      children="NONE",
                      hidden=True),
             ],
-                        className="d-grid gap-2 d-md-flex "
-                                  "justify-content-md-start")
+                        className="d-grid gap-2 mt-2 d-md-flex "
+                                  "justify-content-md-start flex-shrink-0")

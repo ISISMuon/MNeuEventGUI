@@ -54,7 +54,8 @@ class LoadBarView(ViewTemplate):
                       id="settings_pop_up",
                       is_open=False,
                      )
-            ], className="d-grid gap-2 d-md-flex justify-content-md-start")
+            ], className="d-grid gap-2 mb-2 d-md-flex "
+                         "justify-content-md-start flex-shrink-0")
 
     def set_callbacks(self, presenter):
         """

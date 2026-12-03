@@ -53,40 +53,44 @@ class MainApp(Dash):
         :returns: the app's view
         """
 
-        # setup the layout
-        return dbc.Container(
+        # the app fills the window, with the load bar at the top
+        # and the save bar at the bottom. Only the control pane
+        # takes up the space that is left, so it is what scrolls
+        # (see the control pane's view).
+        layout = dbc.Container(
             [
                 html.H1(
                     "MNeuEventGUI",
                     style={"textAlign": "center"},
-                    className="mb-3"),
+                    className="mb-3 flex-shrink-0"),
 
                 # errors pop up over the GUI, so this can go anywhere
                 error_modal(),
                 # ------------------------------------------------- #
 
-                # this is also placed inside Loading, so it produces
-                # a nice loading message when the GUI is busy.
-                # The delay stops the spinner flashing on screen.
-                dcc.Loading([self.presenter.load.layout,
-                             self.presenter.control.layout,
-                             self.presenter.save.layout,
-                             ],
-                            overlay_style={"visibility": "visible",
-                                           "opacity": .5,
-                                           "backgroundColor": "white"},
-                            custom_spinner=html.H2(["Please wait ... ",
-                                                    dbc.Spinner(color="danger")
-                                                    ],
-                                                   className='bi-hourglass'
-                                                             '-split'
-                                                             ' me-md-2',
-                                                   id='spinner'),
-                            delay_show=50),
-
+                self.presenter.load.layout,
+                self.presenter.control.layout,
+                self.presenter.save.layout,
                 ],
             fluid=True,
+            class_name="vh-100 d-flex flex-column",
         )
+
+        # the whole app is placed inside Loading, so it produces
+        # a nice loading message when the GUI is busy.
+        # The delay stops the spinner flashing on screen.
+        return dcc.Loading(layout,
+                           overlay_style={"visibility": "visible",
+                                          "opacity": .5,
+                                          "backgroundColor": "white"},
+                           custom_spinner=html.H2(["Please wait ... ",
+                                                   dbc.Spinner(color="danger")
+                                                   ],
+                                                  className='bi-hourglass'
+                                                            '-split'
+                                                            ' me-md-2',
+                                                  id='spinner'),
+                           delay_show=50)
 
     def set_callbacks(self, open_json, save):
         """

@@ -36,7 +36,7 @@ class ControlPanePresenter(PresenterTemplate):
         self._data = None
         self._filters = FilterPresenter(num_batches)
         self._batch = BatchPresenter(self._filters, num_batches)
-        self._plot = PlotAreaPresenter('main')
+        self._plot = PlotAreaPresenter('main', fill=True)
         self._view = ControlPaneView(self)
 
     @property
