@@ -40,20 +40,21 @@ class BatchView(ViewTemplate):
         """
         active = 0
         (options, prev_disabled, next_disabled,
-         remove_disabled, swatch) = presenter.batch_controls(active)
+         remove_disabled) = presenter.batch_controls()
         return html.Div([
             dcc.Store(id=presenter.component_id('count'),
                       data=presenter.num_batches),
             icon_button('bi-chevron-left', presenter.component_id('prev'),
                         'Previous batch', prev_disabled),
-            html.Span(id=presenter.component_id('swatch'), style=swatch),
             dcc.Dropdown(options,
                          active,
                          id=presenter.component_id('select'),
                          clearable=False,
                          searchable=True,
                          placeholder='Search batches',
-                         style={'flex': '1 1 auto', 'minWidth': 0}),
+                         # the bar wraps rather than squeezing the
+                         # dropdown too narrow to read a batch's name
+                         style={'flex': '1 1 auto', 'minWidth': '7rem'}),
             icon_button('bi-chevron-right', presenter.component_id('next'),
                         'Next batch', next_disabled),
             icon_button('bi-plus-lg', presenter.component_id('add'),
@@ -61,21 +62,33 @@ class BatchView(ViewTemplate):
             icon_button('bi-trash', presenter.component_id('remove'),
                         'Remove this batch', remove_disabled),
             ],
-                        className='d-flex align-items-center mb-2')
+                        className='d-flex flex-wrap align-items-center mb-2')
 
     @staticmethod
     def swatch_style(colour):
         """
-        :param colour: the colour of the active batch
+        :param colour: the colour of a batch
         :returns: the style of the mark showing the
-        active batch's colour (as used in the plot)
+        batch's colour (as used in the plot)
         """
         return {'backgroundColor': colour,
+                'display': 'inline-block',
+                'verticalAlign': 'middle',
                 'width': '0.75rem',
                 'height': '0.75rem',
                 'borderRadius': '50%',
-                'flex': '0 0 auto',
                 'marginRight': '0.25rem'}
+
+    @staticmethod
+    def batch_option(colour, label):
+        """
+        :param colour: the colour of the batch
+        :param label: the name of the batch
+        :returns: the label of the batch's entry in the
+        dropdown, which is its name marked with its colour
+        """
+        return html.Span([html.Span(style=BatchView.swatch_style(colour)),
+                          label])
 
     def set_callbacks(self, presenter):
         """
@@ -89,17 +102,14 @@ class BatchView(ViewTemplate):
         next_ = presenter.component_id('next')
         add = presenter.component_id('add')
         remove = presenter.component_id('remove')
-        swatch = presenter.component_id('swatch')
 
-        # the dropdown options and buttons depend on which batch is
-        # active and on the number of batches
+        # the dropdown options and buttons depend on
+        # the number of batches
         callback([Output(active, 'options'),
                   Output(prev, 'disabled'),
                   Output(next_, 'disabled'),
-                  Output(remove, 'disabled'),
-                  Output(swatch, 'style')],
-                 [Input(active, 'value'),
-                  Input(num_batches, 'data')],
+                  Output(remove, 'disabled')],
+                 Input(num_batches, 'data'),
                  prevent_initial_call=True)(presenter.batch_controls)
 
         callback(Output(active, 'value', allow_duplicate=True),

@@ -2,7 +2,7 @@ from dash import no_update
 
 from MNeuEventGUI.batch.presenter import INITIAL_BATCHES, batch_file_names
 from MNeuEventGUI.control_pane.presenter import ControlPanePresenter
-from MNeuEventGUI.load_bar.presenter import LoadBarPresenter
+from MNeuEventGUI.load_bar.presenter import LoadBarPresenter, file_loaded
 from MNeuEventGUI.save_bar.presenter import SaveBarPresenter
 from MNeuEventGUI.utils.errors import GUIError
 
@@ -151,7 +151,7 @@ class MainAppPresenter:
         The filters and settings are for the active batch.
         :raises GUIError: if the file cannot be read
         """
-        if not name or 'None' in name:
+        if not file_loaded(name):
             # there is no file, because the file browser was cancelled
             # or because a failed load has put the name back to there
             # being no file (see the except below). The same file check

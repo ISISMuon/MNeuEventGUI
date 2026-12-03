@@ -3,12 +3,29 @@ from dash.exceptions import PreventUpdate
 
 from MNeuEventGUI.amp.presenter import AmpPresenter
 from MNeuEventGUI.batch.presenter import INITIAL_BATCHES
-from MNeuEventGUI.filters.view import FilterView
+from MNeuEventGUI.filters.view import (
+    AMP_TITLE,
+    LOG_TITLE,
+    TIME_TITLE,
+    FilterView,
+)
 from MNeuEventGUI.histogram_settings.presenter import HistSettingsPresenter
 from MNeuEventGUI.log.presenter import LOG_TABLE, LogPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.time.presenter import TIME_TABLE, TimePresenter
 from MNeuEventGUI.utils.errors import GUIError
+
+
+def amp_filters(amp):
+    """
+    :param amp: the amplitude threshold, as shown by the widget
+    :returns: how many amplitude filters there are (a threshold
+    of zero, or no threshold at all, is no filter)
+    """
+    try:
+        return int(float(amp) != 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def new_batch_state():
@@ -124,6 +141,20 @@ class FilterPresenter(PresenterTemplate):
         """
         n_events = self._batches[batch]['n_events']
         return self.no_events_str if n_events is None else n_events
+
+    @staticmethod
+    def filter_titles(time_data, log_data, amp):
+        """
+        Gets the titles of the filter accordions, which are
+        badged with how many filters the active batch has.
+        :param time_data: the time filter table's rows
+        :param log_data: the sample log filter table's rows
+        :param amp: the amplitude threshold
+        :returns: the title of each accordion
+        """
+        return (FilterView.filter_title(TIME_TITLE, len(time_data or [])),
+                FilterView.filter_title(LOG_TITLE, len(log_data or [])),
+                FilterView.filter_title(AMP_TITLE, amp_filters(amp)))
 
     def uncount(self, batch):
         """

@@ -4,6 +4,15 @@ from MNeuEventGUI.load_bar.view import LoadBarView
 from MNeuEventGUI.presenter_template import PresenterTemplate
 
 
+def file_loaded(name):
+    """
+    :param name: the name on the load bar
+    :returns: if a file is loaded. There is none if the
+    file browser was cancelled ('None') or if a load failed
+    """
+    return bool(name) and 'None' not in name
+
+
 class LoadBarPresenter(PresenterTemplate):
     """
     Class for the load bar's presenter.

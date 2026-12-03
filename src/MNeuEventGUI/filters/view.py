@@ -11,6 +11,11 @@ FILTERS = 'filters'
 # the ID of the store for the name of a filter file to load
 FILTER_FILE = 'filter_file'
 
+# the IDs and titles of the accordions for the filters
+TIME_ITEM, TIME_TITLE = 'time_filters', 'Time filters'
+LOG_ITEM, LOG_TITLE = 'log_filters', 'Sample Log filters'
+AMP_ITEM, AMP_TITLE = 'amp_filter', 'Amplitude filter'
+
 NUM = 'Events in this batch: '
 NC = 'Not Calculated'
 
@@ -37,13 +42,16 @@ class FilterView(ViewTemplate):
             dbc.Accordion([
                 dbc.AccordionItem(
                     [presenter._time.layout],
-                    title="Time filters"),
+                    id=presenter.component_id(TIME_ITEM),
+                    title=self.filter_title(TIME_TITLE, 0)),
                 dbc.AccordionItem(
                     [presenter._log.layout],
-                    title="Sample Log filters"),
+                    id=presenter.component_id(LOG_ITEM),
+                    title=self.filter_title(LOG_TITLE, 0)),
                 dbc.AccordionItem(
                     [presenter._amp.layout],
-                    title="Amplitude filter"),
+                    id=presenter.component_id(AMP_ITEM),
+                    title=self.filter_title(AMP_TITLE, 0)),
                 dbc.AccordionItem(
                     [presenter._hist_settings.layout],
                     title="Histogram settings"),
@@ -94,6 +102,16 @@ class FilterView(ViewTemplate):
                  [Input(ACTIVE, 'value'),
                   Input(NUM_BATCHES, 'data')],
                  prevent_initial_call=True)(presenter.load_batch_values)
+
+        # the accordions are badged with how many filters the
+        # active batch has, which is what the widgets show
+        callback([Output(presenter.component_id(TIME_ITEM), 'title'),
+                  Output(presenter.component_id(LOG_ITEM), 'title'),
+                  Output(presenter.component_id(AMP_ITEM), 'title')],
+                 [Input(time_table, 'rowData'),
+                  Input(log_table, 'rowData'),
+                  Input(amp, 'value')],
+                 prevent_initial_call=True)(presenter.filter_titles)
 
         # load a filter file into the active batch
         callback(widgets,
@@ -154,6 +172,18 @@ class FilterView(ViewTemplate):
                      [State(n_events, 'children'),
                       active],
                      prevent_initial_call=True)(presenter.update_N_events)
+
+    @staticmethod
+    def filter_title(title, count):
+        """
+        :param title: the name of the filters
+        :param count: how many of them the active batch has
+        :returns: the title of the filters' accordion, badged
+        with the count (there is no badge if there are none)
+        """
+        badge = dbc.Badge(count, pill=True, color='secondary',
+                          class_name='ms-2')
+        return html.Span([title, badge] if count else [title])
 
     @property
     def no_events_str(self):

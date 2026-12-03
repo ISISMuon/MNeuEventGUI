@@ -143,6 +143,20 @@ class ControlPanePresenterTest(TestHelper):
                              [[1]],
                              [[1]]])
 
+    def test_enable_controls(self):
+        controls, message = self.presenter.enable_controls('run.nxs')
+        self.assertEqual(controls, {})
+        # the message asking for data is only shown without it
+        self.assertEqual(message, {'display': 'none'})
+
+    def test_enable_controls_no_file(self):
+        # the file browser was cancelled, or a load failed
+        for name in ('', 'None'):
+            controls, message = self.presenter.enable_controls(name)
+            self.assertEqual(controls['opacity'], 0.25)
+            self.assertEqual(controls['pointerEvents'], 'none')
+            self.assertEqual(message['color'], 'black')
+
     def test_plot_log_names_default(self):
         self.assertEqual(self.presenter.plot_log_names([[], [], []]),
                          ['Temp'])

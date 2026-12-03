@@ -4,6 +4,7 @@ from dash import Dash, Input, Output, State, callback, dcc, html
 
 from MNeuEventGUI.batch.presenter import ACTIVE
 from MNeuEventGUI.filters.view import FILTER_FILE
+from MNeuEventGUI.load_bar.view import FILE_NAME
 from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.main_app.presenter import MainAppPresenter
 from MNeuEventGUI.plot_area.view import PLOT
@@ -131,7 +132,7 @@ class MainApp(Dash):
                   Output(TIME_TABLE, 'columnDefs', allow_duplicate=True),
                   Output('amp' + PLOT, 'figure'),
                   Output('N_events', 'children', allow_duplicate=True)],
-                 Input('file_name', 'children'),
+                 Input(FILE_NAME, 'children'),
                  [State('debug', 'on'),
                   State(ACTIVE, 'value')],
                  prevent_initial_call=True)(self.presenter.load_nxs)
@@ -158,9 +159,9 @@ class MainApp(Dash):
         """
         # open a nxs file
         callback(
-                 Output('file_name', 'children'),
+                 Output(FILE_NAME, 'children'),
                  Input('load_confirm', 'submit_n_clicks'),
-                 State('file_name', 'children'),
+                 State(FILE_NAME, 'children'),
                  prevent_initial_call=True)(self.presenter.open_nxs)
 
         # open a json filter file (it is loaded into the active batch)

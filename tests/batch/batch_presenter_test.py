@@ -19,6 +19,24 @@ from tests.data_paths import FILE
 NUM_BATCHES = 3
 
 
+def batch_searches(options):
+    """
+    :param options: the dropdown options
+    :returns: the value and searchable name of each option
+    """
+    return [(option['value'], option['search']) for option in options]
+
+
+def option_colour(option):
+    """
+    :param option: a dropdown option, whose label is the
+    batch's name marked with its colour
+    :returns: the colour of the mark
+    """
+    swatch, _ = option['label'].children
+    return swatch.style['backgroundColor']
+
+
 class BatchUtilsTest(unittest.TestCase):
 
     def test_batch_file_names(self):
@@ -57,32 +75,28 @@ class BatchPresenterTest(TestHelper):
         self.assertEqual(presenter.num_batches, INITIAL_BATCHES)
 
     def test_batch_options(self):
-        self.assertEqual(self.presenter.batch_options(),
-                         [{'label': 'Batch 0', 'value': 0},
-                          {'label': 'Batch 1', 'value': 1},
-                          {'label': 'Batch 2', 'value': 2}])
+        self.assertEqual(batch_searches(self.presenter.batch_options()),
+                         [(0, 'Batch 0'), (1, 'Batch 1'), (2, 'Batch 2')])
 
-    def test_batch_controls_middle(self):
+    def test_batch_options_marked_with_colour(self):
+        self.assertEqual(
+            [option_colour(option)
+             for option in self.presenter.batch_options()],
+            [batch_colour(index) for index in range(NUM_BATCHES)])
+
+    def test_batch_controls(self):
         (options, prev_disabled, next_disabled,
-         remove_disabled, swatch) = self.presenter.batch_controls(1, 3)
+         remove_disabled) = self.presenter.batch_controls(NUM_BATCHES)
         self.assertEqual(len(options), NUM_BATCHES)
+        # the previous and next buttons wrap around
         self.assertFalse(prev_disabled)
         self.assertFalse(next_disabled)
         self.assertFalse(remove_disabled)
-        self.assertEqual(swatch['backgroundColor'], batch_colour(1))
-
-    def test_batch_controls_ends(self):
-        # the previous and next buttons wrap around
-        for active in (0, 2):
-            _, prev_disabled, next_disabled, _, _ = \
-                self.presenter.batch_controls(active, 3)
-            self.assertFalse(prev_disabled)
-            self.assertFalse(next_disabled)
 
     def test_batch_controls_only_batch(self):
         presenter = BatchPresenter(FilterPresenter())
-        _, prev_disabled, next_disabled, remove_disabled, _ = \
-            presenter.batch_controls(0, 1)
+        _, prev_disabled, next_disabled, remove_disabled = \
+            presenter.batch_controls(1)
         self.assertTrue(prev_disabled)
         self.assertTrue(next_disabled)
         # the only batch cannot be removed
@@ -154,9 +168,8 @@ class BatchPresenterTest(TestHelper):
 
     def test_remove_renumbers_options(self):
         self.presenter.remove_batch(None, 0)
-        self.assertEqual(self.presenter.batch_options(),
-                         [{'label': 'Batch 0', 'value': 0},
-                          {'label': 'Batch 1', 'value': 1}])
+        self.assertEqual(batch_searches(self.presenter.batch_options()),
+                         [(0, 'Batch 0'), (1, 'Batch 1')])
 
 
 if __name__ == '__main__':

@@ -102,27 +102,26 @@ class BatchPresenter(PresenterTemplate):
         :returns: the options for the dropdown for
         choosing the batch (one for each batch)
         """
-        return [{'label': batch_label(index), 'value': index}
+        # the labels are components, so the dropdown searches
+        # the 'search' key instead of the label
+        return [{'label': BatchView.batch_option(batch_colour(index),
+                                                 batch_label(index)),
+                 'value': index,
+                 'search': batch_label(index)}
                 for index in range(self.num_batches)]
 
-    def batch_controls(self, active, num_batches=None):
+    def batch_controls(self, num_batches=None):
         """
         Gets the state of the controls for choosing the batch.
-        :param active: the index of the active batch
         :param num_batches: the number of batches (only used
         so this is updated when a batch is added or removed)
-        :returns: the dropdown options, if the previous, next and
-        remove buttons are disabled and the style of the mark
-        showing the active batch's colour. The previous and next
+        :returns: the dropdown options and if the previous, next
+        and remove buttons are disabled. The previous and next
         buttons wrap around, so are only disabled if there is
         one batch.
         """
         single = self.num_batches == 1
-        return (self.batch_options(),
-                single,
-                single,
-                single,
-                BatchView.swatch_style(batch_colour(active)))
+        return self.batch_options(), single, single, single
 
     def previous_batch(self, n_clicks, active):
         """

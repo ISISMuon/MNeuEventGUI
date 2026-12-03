@@ -2,11 +2,18 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, html
 
 from MNeuEventGUI.batch.presenter import ACTIVE
+from MNeuEventGUI.load_bar.view import FILE_NAME
 from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.plot_area.view import PLOT, TOOLTIP
 from MNeuEventGUI.table.view import CHANGED_STATE
 from MNeuEventGUI.time.presenter import TIME_TABLE
 from MNeuEventGUI.view_template import ViewTemplate
+
+# the ID of the box holding the batch and filter controls
+CONTROLS = 'controls'
+# the ID of the message shown over the controls, and its text
+CONTROLS_MSG = 'controls_message'
+NO_DATA = 'Load event data to get started.'
 
 
 class ControlPaneView(ViewTemplate):
@@ -24,11 +31,26 @@ class ControlPaneView(ViewTemplate):
         # set width of the filter tables
         filter_width = 2
 
-        # the batch bar chooses which batch the filters show
+        # the batch bar chooses which batch the filters show.
+        # The controls are boxed together, and are faded out
+        # until there is data to filter. The message is a
+        # sibling of the box, so that it is not faded too.
         batches = html.Div([
-            presenter._batch.layout,
-            presenter._filters.layout,
-            ])
+            dbc.Card([
+                presenter._batch.layout,
+                presenter._filters.layout,
+                ],
+                     id=presenter.component_id(CONTROLS),
+                     body=True,
+                     # the column is narrow, so the box is
+                     # given less padding than a card's default
+                     class_name='p-2',
+                     style=self.controls_style(False)),
+            html.H5(NO_DATA,
+                    id=presenter.component_id(CONTROLS_MSG),
+                    style=self.message_style(False)),
+            ],
+                           className='position-relative')
 
         # setup the layout
         return dbc.Row([
@@ -37,6 +59,38 @@ class ControlPaneView(ViewTemplate):
                     ],
                         className="g-0", align='center')
 
+    @staticmethod
+    def controls_style(loaded):
+        """
+        :param loaded: if a file is loaded
+        :returns: the style of the box holding the batch and
+        filter controls, which is faded out and cannot be
+        used when there is no data
+        """
+        if loaded:
+            return {}
+        return {'opacity': 0.25, 'pointerEvents': 'none'}
+
+    @staticmethod
+    def message_style(loaded):
+        """
+        :param loaded: if a file is loaded
+        :returns: the style of the message asking for data,
+        which is centred over the faded out controls (and
+        hidden once there is data)
+        """
+        if loaded:
+            return {'display': 'none'}
+        return {'position': 'absolute',
+                'top': '50%',
+                'left': 0,
+                'right': 0,
+                'transform': 'translateY(-50%)',
+                'textAlign': 'center',
+                'color': 'black',
+                # clicks go to the controls, not the message
+                'pointerEvents': 'none'}
+
     def set_callbacks(self, presenter):
         """
         Set the callbacks for the widget
@@ -44,6 +98,13 @@ class ControlPaneView(ViewTemplate):
         """
         plot = presenter._plot.component_id(PLOT)
         tooltip = presenter._plot.component_id(TOOLTIP)
+
+        # the controls are faded out, under a message asking
+        # for data, until a file is loaded
+        callback([Output(presenter.component_id(CONTROLS), 'style'),
+                  Output(presenter.component_id(CONTROLS_MSG), 'style')],
+                 Input(FILE_NAME, 'children'),
+                 prevent_initial_call=True)(presenter.enable_controls)
 
         # the plot shows every batch, which it reads from the data.
         # The tables show the active batch, and are refilled when it

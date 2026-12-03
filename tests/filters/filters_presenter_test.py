@@ -6,7 +6,7 @@ from unittest import mock
 import numpy as np
 from MNeuEventLib import BatchData
 
-from MNeuEventGUI.filters.presenter import FilterPresenter
+from MNeuEventGUI.filters.presenter import FilterPresenter, amp_filters
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 
 current = os.path.dirname(os.path.realpath(__file__))
@@ -17,6 +17,16 @@ from data_paths import FILE  # noqa: E402
 
 TT = '_time-table'
 LT = '_log-table'
+
+
+def badge_count(title):
+    """
+    :param title: an accordion title, which is the name of
+    the filters and (if there are any) a badge
+    :returns: the number on the badge, or None if there is none
+    """
+    _, *badge = title.children
+    return badge[0].children if badge else None
 
 
 def load_data():
@@ -268,6 +278,24 @@ class FilterPresenterTest(TestHelper):
         result = self.presenter.update_N_events([{'colId': 'unit test'}],
                                                 'old', 0)
         self.assertEqual(result, 'old')
+
+    def test_filter_titles(self):
+        titles = self.presenter.filter_titles([{'a': 1}, {'b': 2}], [], 2.5)
+        self.assertEqual([badge_count(title) for title in titles],
+                         [2, None, 1])
+
+    def test_filter_titles_empty(self):
+        # an accordion with no filters is not badged
+        titles = self.presenter.filter_titles([], [], 0)
+        self.assertEqual([badge_count(title) for title in titles],
+                         [None] * 3)
+
+    def test_amp_filters(self):
+        for amp in (2.5, '2.5', -1):
+            self.assertEqual(amp_filters(amp), 1)
+        # no threshold is no filter
+        for amp in (0, '0', '', None, 'abc'):
+            self.assertEqual(amp_filters(amp), 0)
 
 
 if __name__ == '__main__':

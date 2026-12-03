@@ -9,6 +9,7 @@ from MNeuEventGUI.batch.presenter import (
 )
 from MNeuEventGUI.control_pane.view import ControlPaneView
 from MNeuEventGUI.filters.presenter import FilterPresenter
+from MNeuEventGUI.load_bar.presenter import file_loaded
 from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.plot_area.presenter import PlotAreaPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
@@ -53,6 +54,18 @@ class ControlPanePresenter(PresenterTemplate):
         self._data = None
         self._filters.clear()
         self._batch.clear()
+
+    @staticmethod
+    def enable_controls(name):
+        """
+        :param name: the name on the load bar
+        :returns: the style of the batch and filter controls,
+        which cannot be used until a file is loaded, and the
+        style of the message asking for data
+        """
+        loaded = file_loaded(name)
+        return (ControlPaneView.controls_style(loaded),
+                ControlPaneView.message_style(loaded))
 
     def empty(self):
         """
