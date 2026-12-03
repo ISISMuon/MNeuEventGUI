@@ -340,14 +340,15 @@ class DisplayHoverTest(TestHelper):
         self.assertEqual(result, (False, no_update, no_update))
 
     def test_no_filters(self):
+        # a batch with no filters keeps all of the data
         self.data.set_time_type(1, 'exclude')
         result = self.presenter.display_hover(self.hover)
         self.assertEqual(result[0], True)
         self.assertArrays(result[1], [1, 2, 3, 4])
         self.check_hover_text(result[2], 0.5,
-                              ['Batch 0: Keep data: False',
+                              ['Batch 0: Keep data: True',
                                'Batch 1: Keep data: True',
-                               'Batch 2: Keep data: False'])
+                               'Batch 2: Keep data: True'])
 
     def test_filters_per_batch(self):
         self.data.add_time_filter(0, 'unit', 0.4, 0.6)
@@ -371,10 +372,35 @@ class DisplayHoverTest(TestHelper):
         self.data.set_time_type(1, 'exclude')
         self.data.add_time_filter(1, 'unit', 0.4, 0.6)
         result = self.presenter.display_hover(self.hover_at(0.2))
+        # batch 1 excludes nothing here, but the point is before
+        # the first frame, so it has no data to keep either
         self.check_hover_text(result[2], 0.2,
                               ['Batch 0: Keep data: False',
-                               'Batch 1: Keep data: True',
-                               'Batch 2: Keep data: False'])
+                               'Batch 1: Keep data: False',
+                               'Batch 2: Keep data: True'])
+
+    def test_log_filter(self):
+        # the sample log is 36 K from 1 s to 3 s
+        self.data.add_log_filter(0, 'log_temp', 'Temp', 35.5, 36.5)
+        self.data.add_time_filter(1, 'unit', 0., 4.)
+        self.data.add_log_filter(1, 'log_temp', 'Temp', 35.5, 36.5)
+        result = self.presenter.display_hover(self.hover_at(2.))
+        self.check_hover_text(result[2], 2.,
+                              ['Batch 0: Keep data: True',
+                               'Batch 1: Keep data: True. Added by: unit',
+                               'Batch 2: Keep data: True'])
+
+    def test_outside_log_filter(self):
+        # the data is kept by the time filter, but the sample
+        # log is outside of the log filter at 3.5 s
+        self.data.add_log_filter(0, 'log_temp', 'Temp', 35.5, 36.5)
+        self.data.add_time_filter(1, 'unit', 0., 4.)
+        self.data.add_log_filter(1, 'log_temp', 'Temp', 35.5, 36.5)
+        result = self.presenter.display_hover(self.hover_at(3.5))
+        self.check_hover_text(result[2], 3.5,
+                              ['Batch 0: Keep data: False',
+                               'Batch 1: Keep data: False. Added by: unit',
+                               'Batch 2: Keep data: True'])
 
 
 if __name__ == '__main__':

@@ -229,14 +229,31 @@ class ControlPanePresenter(PresenterTemplate):
         """
         return self._filters.no_events_str
 
-    @staticmethod
-    def _hover_txt(x, filters, state):
+    def keeps_data(self, batch, x):
         """
-        Gets the text for if a batch keeps the data
-        at a point, and which filters add/remove it.
+        :param batch: the index of the batch
+        :param x: the time of a point, in seconds
+        :returns: if the batch keeps the data at that time. This
+        is the data that is shaded in the plot, so it accounts
+        for the sample log filters as well as the time ones
+        """
+        filters = self._data._dict(batch)
+        # with no filters, all of the data is kept
+        if not (filters['time_filters'] or filters['sample_log_filters']):
+            return True
+        start, stop = _get_filter_times(batch, self._data)
+        return any(x0 * NS_TO_S <= x <= x1 * NS_TO_S
+                   for x0, x1 in zip(start, stop))
+
+    @staticmethod
+    def _hover_txt(x, keep, filters, state):
+        """
+        Gets the text for if a batch keeps the data at a
+        point, and which of its time filters cover it.
         :param x: the x value of the point
+        :param keep: if the batch keeps the data at the point
         :param filters: the batch's time filters
-        :param state: if the filter is an exclude or include
+        :param state: if the filters are an exclude or include
         :returns: the text
         """
         names = []
@@ -245,10 +262,9 @@ class ControlPanePresenter(PresenterTemplate):
             if start <= x and end >= x:
                 names.append(filter_details['Name_' + TIME_TABLE])
 
-        include = state == 'Include'
-        # included data is kept iff a filter covers it
-        txt = f'Keep data: {bool(names) == include}'
+        txt = f'Keep data: {keep}'
         if names:
+            include = state == 'Include'
             txt += f". {'Added' if include else 'Removed'} by: "
             txt += ', '.join(names)
         return txt
@@ -273,7 +289,9 @@ class ControlPanePresenter(PresenterTemplate):
             filters = self._data._dict(batch)
             rows = self._filters._time.load(filters['time_filters'])
             lines.append(f'{batch_label(batch)}: '
-                         + self._hover_txt(pt['x'], rows,
+                         + self._hover_txt(pt['x'],
+                                           self.keeps_data(batch, pt['x']),
+                                           rows,
                                            filters['time_filter_type']))
 
         children = self._view.hover_text(pt, lines)
