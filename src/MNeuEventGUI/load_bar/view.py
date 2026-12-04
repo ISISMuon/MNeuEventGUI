@@ -4,6 +4,9 @@ from dash import Input, Output, callback, dcc, html
 
 from MNeuEventGUI.view_template import ViewTemplate
 
+# the ID of the element naming the loaded file
+FILE_NAME = 'file_name'
+
 
 class LoadBarView(ViewTemplate):
     """
@@ -32,7 +35,7 @@ class LoadBarView(ViewTemplate):
                        className='me-md-2'),
             dbc.Button('Load filters', id='load_filters', color='primary',
                        n_clicks=0, className='me-md-2'),
-            html.Div(id='file_name', className='me-md-2'),
+            html.Div(id=FILE_NAME, className='me-md-2'),
 
             dbc.Button(id='settings', color='primary',
                        n_clicks=0, className='bi-gear-fill ms-auto'),
@@ -51,7 +54,8 @@ class LoadBarView(ViewTemplate):
                       id="settings_pop_up",
                       is_open=False,
                      )
-            ], className="d-grid gap-2 d-md-flex justify-content-md-start")
+            ], className="d-grid gap-2 mb-2 d-md-flex "
+                         "justify-content-md-start flex-shrink-0")
 
     def set_callbacks(self, presenter):
         """

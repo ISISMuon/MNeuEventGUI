@@ -144,7 +144,7 @@ class LogPresenterTest(TestHelper):
         info = self.edit_info(table, 'log_default_1',
                               **{'y0_log-table': 35.5,
                                  'yN_log-table': 38.})
-        result = self.presenter.edit_row(info, table)
+        result = self.presenter.edit_row(info, table, 0)
 
         self.assertEqual(len(result), 2)
         self.assertData(result[row_index(result, 'mag_field')],
@@ -160,7 +160,7 @@ class LogPresenterTest(TestHelper):
                               **{'sample_log-table': 'I',
                                  'y0_log-table': 0.5,
                                  'yN_log-table': 0.8})
-        result = self.presenter.edit_row(info, table)
+        result = self.presenter.edit_row(info, table, 0)
 
         self.assertEqual(len(result), 2)
         self.assertData(result[row_index(result, 'mag_field')],
@@ -171,7 +171,7 @@ class LogPresenterTest(TestHelper):
         table = self.add_filters()
         info = self.edit_info(table, 'log_default_1',
                               **{'Name_log-table': 'temperature'})
-        result = self.presenter.edit_row(info, table)
+        result = self.presenter.edit_row(info, table, 0)
 
         self.assertEqual(len(result), 2)
         self.assertEqual(sorted(self.data._dict(0)['sample_log_filters']),
@@ -192,7 +192,7 @@ class LogPresenterTest(TestHelper):
                 'rowIndex': row_index(table, 'log_default_1'),
                 'rowId': '1',
                 'timestamp': 174}
-        data, state = self.presenter.btn_pressed(info, table)
+        data, state = self.presenter.btn_pressed(info, table, 0)
         self.assertFalse(state)
         self.assertEqual(len(data), 1)
         self.assertData(data[0], 'mag_field', 'B', 'between',
@@ -206,7 +206,7 @@ class LogPresenterTest(TestHelper):
                 'rowId': '1',
                 'timestamp': 174}
 
-        data, state = self.presenter.btn_pressed(info, make_log_table())
+        data, state = self.presenter.btn_pressed(info, make_log_table(), 0)
         self.assertTrue(state)
         self.assertEqual(len(data), 2)
         self.assertData(data[0], 'mag_field', 'B',
@@ -282,7 +282,7 @@ class LogPresenterTest(TestHelper):
         state, result = self.presenter.close_modal(0,
                                                    1,
                                                    'Temp',
-                                                   table)
+                                                   table, 0)
         self.assertFalse(state)
         self.assertEqual(result, table)
 
@@ -291,7 +291,7 @@ class LogPresenterTest(TestHelper):
         state, result = self.presenter.close_modal(1,
                                                    1,
                                                    'Temp',
-                                                   table)
+                                                   table, 0)
         self.assertFalse(state)
         self.assertEqual(len(result), 3)
         self.assertData(result[row_index(result, 'mag_field')],
@@ -311,7 +311,7 @@ class LogPresenterTest(TestHelper):
         state, result = self.presenter.close_modal(1,
                                                    1,
                                                    'I',
-                                                   table)
+                                                   table, 0)
         self.assertFalse(state)
         self.assertEqual(len(result), 2)
         self.assertData(result[row_index(result, 'mag_field')],
@@ -328,15 +328,15 @@ class LogPresenterTest(TestHelper):
         state, data = self.presenter.close_modal(1,
                                                  1,
                                                  'Temp',
-                                                 data)
+                                                 data, 0)
         state, data = self.presenter.close_modal(1,
                                                  2,
                                                  'I',
-                                                 data)
+                                                 data, 0)
         state, data = self.presenter.close_modal(2,
                                                  2,
                                                  'B',
-                                                 data)
+                                                 data, 0)
         self.assertFalse(state)
         self.assertEqual(len(data), 2)
         self.assertData(data[row_index(data, 'filter 1')],
@@ -423,12 +423,12 @@ class LogPresenterTest(TestHelper):
                     # an invalid edit is raised, the reverted
                     # table data is carried on the error
                     with self.assertRaises(GUIError) as context:
-                        self.presenter.validate_row(change, table)
+                        self.presenter.validate_row(change, table, 0)
                     err = context.exception
                     data = err.revert[LOG_TABLE]['rowData']
                 else:
                     data = self.presenter.validate_row(change,
-                                                       table)
+                                                       table, 0)
                 # check if the other limit is as expected
                 self.assertEqual(data[0][case[5]],
                                  case[4])

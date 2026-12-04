@@ -1,11 +1,19 @@
-
 from dash import no_update
 from MNeuEventLib import _get_filter_times
 
+from MNeuEventGUI.batch.presenter import (
+    INITIAL_BATCHES,
+    BatchPresenter,
+    batch_colour,
+    batch_label,
+)
 from MNeuEventGUI.control_pane.view import ControlPaneView
 from MNeuEventGUI.filters.presenter import FilterPresenter
+from MNeuEventGUI.load_bar.presenter import file_loaded
+from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.plot_area.presenter import PlotAreaPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
+from MNeuEventGUI.time.presenter import NS_TO_S, TIME_TABLE, TimePresenter
 
 
 class ControlPanePresenter(PresenterTemplate):
@@ -15,17 +23,28 @@ class ControlPanePresenter(PresenterTemplate):
     This is the presenter for the
     widget. This follows the MVP
     pattern.
+
+    There is one set of filter widgets, which shows the
+    active batch (see batch/presenter.py).
     """
-    def __init__(self):
+    def __init__(self, num_batches=INITIAL_BATCHES):
         """
         This creates the presenter object for the
         widget.
+        :param num_batches: the number of batches to start with
         """
         self._data = None
-
-        self._filter = FilterPresenter()
-        self._plot = PlotAreaPresenter('main')
+        self._filters = FilterPresenter(num_batches)
+        self._batch = BatchPresenter(self._filters, num_batches)
+        self._plot = PlotAreaPresenter('main', fill=True)
         self._view = ControlPaneView(self)
+
+    @property
+    def num_batches(self):
+        """
+        :returns: the number of batches
+        """
+        return self._batch.num_batches
 
     def clear(self):
         """
@@ -33,8 +52,20 @@ class ControlPanePresenter(PresenterTemplate):
         loaded.
         """
         self._data = None
-        self._filter._data = None
-        self._filter._log._data = None
+        self._filters.clear()
+        self._batch.clear()
+
+    @staticmethod
+    def enable_controls(name):
+        """
+        :param name: the name on the load bar
+        :returns: the style of the batch and filter controls,
+        which cannot be used until a file is loaded, and the
+        style of the message asking for data
+        """
+        loaded = file_loaded(name)
+        return (ControlPaneView.controls_style(loaded),
+                ControlPaneView.message_style(loaded))
 
     def empty(self):
         """
@@ -51,124 +82,126 @@ class ControlPanePresenter(PresenterTemplate):
         get the default sample log.
         :returns: the figure object
         """
-        if self._filter._data is None:
+        if self._data is None:
             return self.empty()
 
-        name = self._filter._log.get_new_log_name([])
+        name = self._filters._log.get_new_log_name([])
         log = self._data.dataset.get_sample_log(name)
         return self._plot.new_plot([name], [log])
 
-    def make_plot(self, time_data, log_data, state_changed, amp_data):
+    def plot_log_names(self, log_data):
+        """
+        Gets the names of the sample logs to plot.
+        This is every sample log that is filtered on
+        by at least one batch, in order of first
+        appearance. If there are none, it is the
+        default sample log.
+        :param log_data: the sample log table data
+        for each batch
+        :returns: the names of the sample logs
+        """
+        names = []
+        for table in log_data:
+            for row in table:
+                name = row['sample_' + LOG_TABLE]
+                if name not in names:
+                    names.append(name)
+        if len(names) == 0:
+            names = [self._filters._log.get_new_log_name([])]
+        return names
+
+    def make_plot(self, time_data, log_data, state_changed, active):
         """
         This method creates a plot.
         If no sample logs are selected, it will just plot a
         default. The plot will include shaded regions
-        for the data that is kept.
+        for the data that is kept by each batch, which
+        are read from the data (the tables only show the
+        active batch).
         :param time_data: the data from the time filter table
-        :param log_data: the data from the sample log filter table.
+        (only used to redraw the plot when it changes)
+        :param log_data: the data from the sample log filter table
+        (only used to redraw the plot when it changes)
         :param state_changed: the signal for the state of the time
         filters (inc/exc) having changed
-        :param amp_data: the amplitudes from the sample log filter table.
-        Its also used to get which plots to make.
+        :param active: the index of the active batch
         :returns: an updated figure
         """
-        if self._filter._data is None:
+        if self._data is None:
             return self.empty()
 
-        names = [row['sample_log-table'] for row in log_data]
-        if len(names) == 0:
-            names = [self._filter._log.get_new_log_name([])]
+        log_data = [self._filters._log.load(
+                        self._data._dict(batch)['sample_log_filters'])
+                    for batch in range(self.num_batches)]
+        names = self.plot_log_names(log_data)
         logs = [self._data.dataset.get_sample_log(n) for n in names]
         self._plot.new_plot(names, logs)
-        start, stop = _get_filter_times(0, self._data)
 
-        filters = self._data._dict(0)
-        if start or not (filters["time_filters"]
-                         or filters["sample_log_filters"]):
-            start = [x * 1e-9 for x in start]
-            stop = [x * 1e-9 for x in stop]
-            self.add_filter_shading(start, stop, log_data)
+        # draw the active batch last, so it is on top
+        order = [batch for batch in range(self.num_batches)
+                 if batch != active] + [active]
+
+        for batch in order:
+            start, stop = _get_filter_times(batch, self._data)
+
+            filters = self._data._dict(batch)
+            if start or not (filters["time_filters"]
+                             or filters["sample_log_filters"]):
+                start = [x * NS_TO_S for x in start]
+                stop = [x * NS_TO_S for x in stop]
+                self.add_filter_shading(batch, start, stop,
+                                        log_data[batch], names,
+                                        batch == active)
 
         return self._plot.fig
 
-    def _loop_over_filters(self, func, f_start, f_stop, *kwargs):
+    def add_filter_shading(self, batch, start, stop,
+                           log_data, names, outline):
         """
-        This loops over the exclude filter start and end times
-        and creates the plot. Including shaded regions for
-        the data that is kept.
-        :param func: The plotting function to be used
-        :param f_start: the start times for the exclude filter
-        :param f_end: the end times for the exclude filter
-        :param kwargs: additional arguments for func
-        """
-        for k in range(len(f_start)):
-            func(f_start[k], f_stop[k], *kwargs)
-
-    def wrap_add_shaded_region(self, x0, xN, *kargs):
-        """
-        A wrapper for adding a shaded region (only
-        time filters).
-        :param x0: the start x value
-        :param xN: the end x value
-        :param kwargs: extra arguments, not used
-        """
-        self._plot.add_shaded_region(x0, xN)
-
-    def wrap_add_rect(self, x0, xN, y0, yN, ax):
-        """
-        A wrapper for adding a shaded recrangle (if
-        using at least one log filter).
-        :param x0: the start x value
-        :param xN: the end x value
-        :param y0: the start y value
-        :param yN: the end y value
-        :param ax: the axis to add the rectangle to
-        """
-        self._plot.add_rect(x0, y0, xN, yN, ax)
-
-    def add_filter_shading(self, start, stop, log_data):
-        """
-        This gets the filters for that data,
-        as defined by the tables, and plots
-        shaded regions corresponding to the
-        kept data.
+        This plots shaded regions corresponding
+        to the data kept by a batch, as defined by
+        its tables.
+        :param batch: the index of the batch
         :param start: the start times for the filters
         (both time and log)
-        :param end: the end times for the filters
+        :param stop: the end times for the filters
         (both time and log)
         :param log_data: the log values from
-        the sample log table.
+        the batch's sample log table.
+        :param names: the names of the plotted sample logs
+        :param outline: if to outline the shaded regions
         """
-        if len(start) == 0:
-            # no filters
-            self.wrap_add_shaded_region(self._plot._min,
-                                        self._plot._max)
-            return
-
-        N = len(log_data) if len(log_data) > 0 else 1
-        axis = [str(k + 1) for k in range(N)]
-
-        #  first axis has no number, second is number 2
-        axis[0] = ''
+        colour = batch_colour(batch)
+        # with no filters, all of the data is kept
+        intervals = (list(zip(start, stop))
+                     or [(self._plot._min, self._plot._max)])
 
         if len(log_data) == 0:
             # If only have time filters
-            self._loop_over_filters(self.wrap_add_shaded_region,
-                                    start,
-                                    stop)
+            for x0, x1 in intervals:
+                self._plot.add_shaded_region(x0, x1, colour, outline)
             return
 
         # loop over plots (sample logs)
-        for k, ax in enumerate(axis):
-            y_min, y_max = self._filter.get_log_y_range(log_data[k])
-            self._plot.add_hline(y_min)
-            self._plot.add_hline(y_max)
-            self._loop_over_filters(self.wrap_add_rect,
-                                    start,
-                                    stop,
-                                    y_min,
-                                    y_max,
-                                    ax)
+        for k, name in enumerate(names):
+            #  first axis has no number, second is number 2
+            ax = str(k + 1) if k > 0 else ''
+            rows = [row for row in log_data
+                    if row['sample_' + LOG_TABLE] == name]
+
+            if len(rows) == 0:
+                # the batch does not filter on this sample log
+                for x0, x1 in intervals:
+                    self._plot.add_rect(x0, 0, x1, 1, ax,
+                                        colour, outline, domain=True)
+
+            for row in rows:
+                y_min, y_max = self._filters.get_log_y_range(row)
+                self._plot.add_hline(y_min, row=k + 1, colour=colour)
+                self._plot.add_hline(y_max, row=k + 1, colour=colour)
+                for x0, x1 in intervals:
+                    self._plot.add_rect(x0, y_min, x1, y_max, ax,
+                                        colour, outline)
 
     def set_data(self, data):
         """
@@ -178,14 +211,15 @@ class ControlPanePresenter(PresenterTemplate):
         """
         self._plot.reset_plot_range()
         self._data = data
-        self._filter.set_data(data)
+        self._filters.set_data(data)
+        self._batch.set_data(data)
 
     @property
     def headers(self):
         """
         :returns: the column headers
         """
-        return self._filter.headers
+        return self._filters.headers
 
     @property
     def no_events_str(self):
@@ -193,70 +227,82 @@ class ControlPanePresenter(PresenterTemplate):
         :returns: the string for when the number of
         events has not been calculated
         """
-        return self._filter.no_events_str
+        return self._filters.no_events_str
 
-    def display_hover(self, hover_info, filters, state):
+    def keeps_data(self, batch, x):
+        """
+        :param batch: the index of the batch
+        :param x: the time of a point, in seconds
+        :returns: if the batch keeps the data at that time. This
+        is the data that is shaded in the plot, so it accounts
+        for the sample log filters as well as the time ones
+        """
+        filters = self._data._dict(batch)
+        # with no filters, all of the data is kept
+        if not (filters['time_filters'] or filters['sample_log_filters']):
+            return True
+        start, stop = _get_filter_times(batch, self._data)
+        return any(x0 * NS_TO_S <= x <= x1 * NS_TO_S
+                   for x0, x1 in zip(start, stop))
+
+    @staticmethod
+    def _hover_txt(x, keep, filters, state):
+        """
+        Gets the text for if a batch keeps the data at a
+        point, and which of its time filters cover it.
+        :param x: the x value of the point
+        :param keep: if the batch keeps the data at the point
+        :param filters: the batch's time filters
+        :param state: if the filters are an exclude or include
+        :returns: the text
+        """
+        names = []
+        for filter_details in filters:
+            start, end = TimePresenter.get_range(filter_details)
+            if start <= x and end >= x:
+                names.append(filter_details['Name_' + TIME_TABLE])
+
+        txt = f'Keep data: {keep}'
+        if names:
+            include = state == 'Include'
+            txt += f". {'Added' if include else 'Removed'} by: "
+            txt += ', '.join(names)
+        return txt
+
+    def display_hover(self, hover_info):
         """
         A method for getting the hover text
         for the plot. This will say if data is
         being used in the analysis or not and
-        which filters add/remove it.
+        which filters add/remove it, for each batch.
         :param hover_info: the hover data
-        :param filters: the time filters
-        :param state: if the filter is an exclude or include
         :returns: if to show tooltip text, the bounding box for the tooltip
         and the text for the tooltip
         """
-        if hover_info is None:
+        if hover_info is None or self._data is None:
             return False, no_update, no_update
         pt = hover_info['points'][0]
         bbox = pt['bbox']
-        added = []
-        removed = []
-        txt = 'Keep data: '
 
-        if state == 'Include':
-            for filter_details in filters:
-                start, end = self._filter._time.get_range(filter_details)
-                if start <= pt['x'] and end >= pt['x']:
-                    added.append(filter_details['Name_time-table'])
-            if len(added) > 0:
-                txt += 'True. '
-                txt += 'Added by: '
-                for name in added:
-                    txt += name + ', '
-            else:
-                txt += 'False'
+        lines = []
+        for batch in range(self.num_batches):
+            filters = self._data._dict(batch)
+            rows = self._filters._time.load(filters['time_filters'])
+            lines.append(f'{batch_label(batch)}: '
+                         + self._hover_txt(pt['x'],
+                                           self.keeps_data(batch, pt['x']),
+                                           rows,
+                                           filters['time_filter_type']))
 
-        else:
-            for filter_details in filters:
-                start, end = self._filter._time.get_range(filter_details)
-                if (start <= pt['x'] and end >= pt['x']):
-                    removed.append(filter_details['Name_time-table'])
-            if len(removed) > 0:
-                txt += 'False. '
-                txt += 'Removed by: '
-                for name in removed:
-                    txt += name + ', '
-            else:
-                txt += 'True'
-
-        children = self._view.hover_text(pt, txt)
+        children = self._view.hover_text(pt, lines)
         return True, bbox, children
 
-    def refresh(self):
+    def refresh(self, active):
         """
-        A method to get the filters and settings
-        from the data.
+        A method to get the active batch's filters
+        and settings from the data.
+        :param active: the index of the active batch
         :returns: the values for the filters and settings
+        (see FilterPresenter.values)
         """
-        return self._filter.refresh()
-
-    def read_filter(self, name):
-        """
-        A method to get the filters from a file
-        and populate the GUI.
-        :param name: the name of the json file
-        """
-        self._data.load_filters(0, name)
-        return self._filter.read_filters()
+        return self._filters.values(active)

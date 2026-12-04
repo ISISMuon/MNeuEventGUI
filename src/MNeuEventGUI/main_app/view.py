@@ -2,7 +2,15 @@ import dash
 import dash_bootstrap_components as dbc
 from dash import Dash, Input, Output, State, callback, dcc, html
 
+from MNeuEventGUI.batch.presenter import ACTIVE
+from MNeuEventGUI.filters.view import FILTER_FILE
+from MNeuEventGUI.load_bar.view import FILE_NAME
+from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.main_app.presenter import MainAppPresenter
+from MNeuEventGUI.plot_area.view import PLOT
+from MNeuEventGUI.table.view import ADD
+from MNeuEventGUI.time.presenter import TIME_TABLE
+from MNeuEventGUI.time.view import DROPDOWN
 from MNeuEventGUI.utils.errors import (
     DETAILS_BTN,
     DETAILS_COLLAPSE,
@@ -45,40 +53,44 @@ class MainApp(Dash):
         :returns: the app's view
         """
 
-        # setup the layout
-        return dbc.Container(
+        # the app fills the window, with the load bar at the top
+        # and the save bar at the bottom. Only the control pane
+        # takes up the space that is left, so it is what scrolls
+        # (see the control pane's view).
+        layout = dbc.Container(
             [
                 html.H1(
                     "MNeuEventGUI",
                     style={"textAlign": "center"},
-                    className="mb-3"),
+                    className="mb-3 flex-shrink-0"),
 
                 # errors pop up over the GUI, so this can go anywhere
                 error_modal(),
                 # ------------------------------------------------- #
 
-                # this is also placed inside Loading, so it produces
-                # a nice loading message when the GUI is busy.
-                # The delay stops the spinner flashing on screen.
-                dcc.Loading([self.presenter.load.layout,
-                             self.presenter.control.layout,
-                             self.presenter.save.layout,
-                             ],
-                            overlay_style={"visibility": "visible",
-                                           "opacity": .5,
-                                           "backgroundColor": "white"},
-                            custom_spinner=html.H2(["Please wait ... ",
-                                                    dbc.Spinner(color="danger")
-                                                    ],
-                                                   className='bi-hourglass'
-                                                             '-split'
-                                                             ' me-md-2',
-                                                   id='spinner'),
-                            delay_show=50),
-
+                self.presenter.load.layout,
+                self.presenter.control.layout,
+                self.presenter.save.layout,
                 ],
             fluid=True,
+            class_name="vh-100 d-flex flex-column",
         )
+
+        # the whole app is placed inside Loading, so it produces
+        # a nice loading message when the GUI is busy.
+        # The delay stops the spinner flashing on screen.
+        return dcc.Loading(layout,
+                           overlay_style={"visibility": "visible",
+                                          "opacity": .5,
+                                          "backgroundColor": "white"},
+                           custom_spinner=html.H2(["Please wait ... ",
+                                                   dbc.Spinner(color="danger")
+                                                   ],
+                                                  className='bi-hourglass'
+                                                            '-split'
+                                                            ' me-md-2',
+                                                  id='spinner'),
+                           delay_show=100)
 
     def set_callbacks(self, open_json, save):
         """
@@ -107,55 +119,43 @@ class MainApp(Dash):
                  State(DETAILS_COLLAPSE, 'is_open'),
                  prevent_initial_call=True)(toggle_details)
 
-        # Updates the information on the loaded filter.
-        callback([
-                  Output('time-table', 'rowData', allow_duplicate=True),
-                  Output('log-table', 'rowData', allow_duplicate=True),
-                  Output('Amp', 'value', allow_duplicate=True),
-                  Output('dropdown-time', 'value', allow_duplicate=True),
-                  Output('min-time', 'value', allow_duplicate=True),
-                  Output('max-time', 'value', allow_duplicate=True),
-                  Output('num-bins', 'value', allow_duplicate=True),
-                  Output('time-table', 'columnDefs', allow_duplicate=True),],
-                 Input('title_test', 'children'),
-                 prevent_initial_call=True)(self.presenter.load_filter)
-
         # Plots the data after it is loaded. A new file means a new
         # data object, so the filters and settings are read back
         # from it, to keep the GUI and the data in step.
         callback([Output('main_plot', 'figure'),
-                  Output('time-table', 'rowData', allow_duplicate=True),
-                  Output('time-table_add', 'disabled'),
-                  Output('log-table', 'rowData', allow_duplicate=True),
-                  Output('log-table_add', 'disabled'),
+                  Output(TIME_TABLE, 'rowData', allow_duplicate=True),
+                  Output(TIME_TABLE + ADD, 'disabled'),
+                  Output(LOG_TABLE, 'rowData', allow_duplicate=True),
+                  Output(LOG_TABLE + ADD, 'disabled'),
                   Output('Amp', 'value', allow_duplicate=True),
-                  Output('dropdown-time', 'value', allow_duplicate=True),
+                  Output(TIME_TABLE + DROPDOWN, 'value',
+                         allow_duplicate=True),
                   Output('min-time', 'value', allow_duplicate=True),
                   Output('max-time', 'value', allow_duplicate=True),
                   Output('num-bins', 'value', allow_duplicate=True),
-                  Output('time-table', 'columnDefs', allow_duplicate=True),
-                  Output('amp_plot', 'figure'),
+                  Output(TIME_TABLE, 'columnDefs', allow_duplicate=True),
+                  Output('amp' + PLOT, 'figure'),
                   Output('N_events', 'children', allow_duplicate=True)],
-                 Input('file_name', 'children'),
-                 [State('time-table', 'rowData'),
-                  State('log-table', 'rowData'),
-                  State('debug', 'on')],
+                 Input(FILE_NAME, 'children'),
+                 [State('debug', 'on'),
+                  State(ACTIVE, 'value')],
                  prevent_initial_call=True)(self.presenter.load_nxs)
 
         # Turns on debug mode
         callback(dash.dependencies.Input('debug', 'on'),
                  prevent_initial_call=True)(self.presenter.debug)
 
-        # Saves the data (both histogram and filter file).
+        # Saves the data (histograms for every batch, or the
+        # filter file for the active batch).
         callback(Output('save_exe_dummy', 'children'),
                  Input('save_btn_dummy', 'children'),
+                 State(ACTIVE, 'value'),
                  prevent_initial_call=True)(self.presenter.save_data)
 
         callback([Output('load_confirm', 'displayed'),
                   Output('load_confirm', 'submit_n_clicks')],
                  Input('Load', 'n_clicks'),
-                 [State('time-table', 'rowData'),
-                  State('load_confirm', 'submit_n_clicks')],
+                 State('load_confirm', 'submit_n_clicks'),
                  prevent_initial_call=True)(self.presenter.confirm_load)
 
         """
@@ -163,14 +163,13 @@ class MainApp(Dash):
         """
         # open a nxs file
         callback(
-                 Output('file_name', 'children'),
+                 Output(FILE_NAME, 'children'),
                  Input('load_confirm', 'submit_n_clicks'),
-                 State('file_name', 'children'),
+                 State(FILE_NAME, 'children'),
                  prevent_initial_call=True)(self.presenter.open_nxs)
 
-        # open a json filter file
-        callback(
-                 Output('title_test', 'children'),
+        # open a json filter file (it is loaded into the active batch)
+        callback(Output(FILTER_FILE, 'data'),
                  Input('load_filters', 'n_clicks'),
                  prevent_initial_call=True)(open_json)
 

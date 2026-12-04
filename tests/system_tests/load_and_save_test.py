@@ -5,6 +5,7 @@ import time
 import h5py
 import numpy as np
 
+from MNeuEventGUI.control_pane.view import CONTROLS, CONTROLS_MSG, NO_DATA
 from MNeuEventGUI.filters.view import NUM
 from MNeuEventGUI.main_app.view import MainApp
 from MNeuEventGUI.test_helpers.gui import (
@@ -85,11 +86,20 @@ def test_load_nxs(dash_duo):
     dash_duo.start_server(app)
     dash_duo.wait_for_page()
 
+    # the controls are faded out, under a message, until
+    # a file is loaded
+    controls = dash_duo.find_element('#' + CONTROLS)
+    message = dash_duo.find_element('#' + CONTROLS_MSG)
+    assert (controls.value_of_css_property('opacity') == '0.25')
+    assert (message.text == NO_DATA)
+
     dash_duo.find_element('#Load').click()
 
     # the load bar names the file once the load has finished
     dash_duo.wait_for_text_to_equal('#file_name', FILE)
     check_no_error_popup(dash_duo)
+    assert (controls.value_of_css_property('opacity') == '1')
+    assert (not message.is_displayed())
 
     # the events have to be counted before the data can be saved
     wait_and_press_btn(dash_duo, 'calc_btn')

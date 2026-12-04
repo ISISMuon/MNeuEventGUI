@@ -4,6 +4,15 @@ from MNeuEventGUI.load_bar.view import LoadBarView
 from MNeuEventGUI.presenter_template import PresenterTemplate
 
 
+def file_loaded(name):
+    """
+    :param name: the name on the load bar
+    :returns: if a file is loaded. There is none if the
+    file browser was cancelled ('None') or if a load failed
+    """
+    return bool(name) and 'None' not in name
+
+
 class LoadBarPresenter(PresenterTemplate):
     """
     Class for the load bar's presenter.
@@ -35,12 +44,14 @@ class LoadBarPresenter(PresenterTemplate):
         """
         self.name = name
 
-    def load_nxs(self, name):
+    def load_nxs(self, name, num_batches):
         """
         Reads a muon event nexus file
         and creates a BatchData object
+        :param name: the name of the file
+        :param num_batches: the number of batches
         """
-        self._data = BatchData(name, 64, 1)
+        self._data = BatchData(name, 64, num_batches)
 
     @property
     def get_data(self):
