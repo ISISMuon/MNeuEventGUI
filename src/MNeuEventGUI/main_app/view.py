@@ -90,7 +90,7 @@ class MainApp(Dash):
                                                             '-split'
                                                             ' me-md-2',
                                                   id='spinner'),
-                           delay_show=50)
+                           delay_show=100)
 
     def set_callbacks(self, open_json, save):
         """
