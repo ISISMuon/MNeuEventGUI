@@ -89,6 +89,8 @@ class BatchPresenter(PresenterTemplate):
         :param data: the BatchData object
         """
         self._data = data
+        # there is no get_n_subruns function for the BatchData currently
+        self.num_batches = len(self._data.labels)
 
     def clear(self):
         """
@@ -96,6 +98,7 @@ class BatchPresenter(PresenterTemplate):
         loaded.
         """
         self._data = None
+        self.num_batches = INITIAL_BATCHES
 
     def batch_options(self):
         """
