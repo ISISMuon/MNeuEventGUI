@@ -126,8 +126,8 @@ class ControlPanePresenterTest(TestHelper):
                              [[1]]])
 
     def test_plot_default(self):
-        self.presenter._filters._log.get_new_log_name = mock.Mock()
-        self.presenter._filters._log.get_new_log_name.return_value = 'I'
+        self.presenter._filters._log.default_log = mock.Mock()
+        self.presenter._filters._log.default_log.return_value = 'I'
         self.presenter._plot.new_plot = mock.Mock()
 
         self.presenter.plot_default()
