@@ -222,3 +222,6 @@ __marimo__/
 
 # direnv
 .envrc
+
+# test data
+tests/data_files/load_filter.json
