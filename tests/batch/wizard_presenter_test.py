@@ -162,7 +162,7 @@ class SweepWizardPresenterTest(TestHelper):
         self.add_sweep('Temp', SweepTypes.RANGE)
         self.assertEqual(self.presenter.axis_subruns('Temp'), 10)
 
-    def test_combine_disabled(self):
+    def test_combine_hidden(self):
         self.presenter.add_time_axis()
         self.add_sweep('Temp')
         # the time axis has no sweeps
@@ -212,13 +212,13 @@ class SweepWizardPresenterTest(TestHelper):
     def test_render_axes(self):
         self.add_sweep()
         self.presenter.add_log_axis('Temp')
-        rows, add_time_disabled, combine_disabled, total = (
+        rows, add_time_disabled, combine_hidden, total = (
             self.presenter.render_axes())
         self.presenter._view.axis_row.assert_has_calls(
             [mock.call(TIME_AXIS, 'Time', 5), mock.call('Temp', 'Temp', 0)])
         self.assertEqual(len(rows), 2)
         self.assertTrue(add_time_disabled)
-        self.assertTrue(combine_disabled)
+        self.assertTrue(combine_hidden)
         self.assertEqual(total, '')
 
     def test_buttons_disabled(self):

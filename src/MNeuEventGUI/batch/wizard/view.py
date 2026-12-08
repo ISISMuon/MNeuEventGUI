@@ -25,6 +25,7 @@ ADD_TIME = 'add-time'
 ADD_LOG = 'add-log'
 AXES = 'axes'
 COMBINE = 'combine'
+COMBINE_GROUP = 'combine-group'
 CALCULATE = 'calculate'
 TOTAL = 'total'
 SET = 'set'
@@ -98,16 +99,17 @@ class SweepWizardView(ViewTemplate):
                            n_clicks=0, color='primary', size='sm'),
                 ], className='mb-3'),
             dbc.ListGroup(id=_id(AXES), class_name='mb-3'),
-            dbc.Label('Combine sweeps', html_for=_id(COMBINE),
-                      class_name='small mb-1'),
-            dbc.Select(id=_id(COMBINE),
-                       options=[{'label': label, 'value': value}
-                                for value, label
-                                in COMBINE_NAMES.items()],
-                       value=CombineTypes.MATCH,
-                       disabled=True,
-                       size='sm',
-                       class_name='mb-2'),
+            html.Div([
+                dbc.Label('Combine sweeps', html_for=_id(COMBINE),
+                          class_name='small mb-1'),
+                dbc.Select(id=_id(COMBINE),
+                           options=[{'label': label, 'value': value}
+                                    for value, label
+                                    in COMBINE_NAMES.items()],
+                           value=CombineTypes.MATCH,
+                           size='sm',
+                           class_name='mb-2'),
+                ], id=_id(COMBINE_GROUP), hidden=True),
             html.Div([
                 dbc.Button('Calculate', id=_id(CALCULATE), n_clicks=0,
                            color='secondary', size='sm',
@@ -279,7 +281,7 @@ class SweepWizardView(ViewTemplate):
 
         callback([Output(_id(AXES), 'children'),
                   Output(_id(ADD_TIME), 'disabled'),
-                  Output(_id(COMBINE), 'disabled'),
+                  Output(_id(COMBINE_GROUP), 'hidden'),
                   Output(_id(TOTAL), 'children')],
                  Input(_id(AXES_CHANGED), 'data'),
                  prevent_initial_call=True)(presenter.render_axes)
