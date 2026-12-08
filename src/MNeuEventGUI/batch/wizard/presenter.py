@@ -307,7 +307,7 @@ class SweepWizardPresenter(PresenterTemplate):
         :param changed: the change counter (unused)
         :returns: the rows of the list, if the button for adding
         time is disabled, if the dropdown for combining the axes
-        is disabled, and the total number of subruns (which is
+        is hidden, and the total number of subruns (which is
         cleared, as it may be out of date)
         """
         rows = [self._view.axis_row(axis, self.axis_label(axis),
