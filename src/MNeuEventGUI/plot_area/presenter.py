@@ -31,7 +31,44 @@ class PlotAreaPresenter(PresenterTemplate):
         self.fill = fill
         self._view = PlotAreaView(self)
         self.reset_plot_range()
+        # the number of subplots in the figure
+        self._rows = 0
         self.fig = None
+
+    @property
+    def fig(self):
+        """
+        Gets the figure, with any shapes that have been added
+        since it was last asked for.
+        Plotly checks every shape on a figure each time one is
+        added, which is very slow for many shapes (e.g. the
+        shading for many batches). So shapes are kept until the
+        figure is needed, then all added to it at once.
+        :returns: the figure
+        """
+        if self._shapes:
+            self._fig.update_layout(
+                shapes=[*self._fig.layout.shapes, *self._shapes])
+            self._shapes = []
+        return self._fig
+
+    @fig.setter
+    def fig(self, fig):
+        """
+        Sets the figure, forgetting any shapes not yet added.
+        :param fig: the figure
+        """
+        self._fig = fig
+        self._shapes = []
+
+    def _subplots(self, row='all'):
+        """
+        :param row: the subplot row (from 1), or 'all'
+        :returns: the suffix of the axes of each of the subplots
+        (the first subplot's axes have no number)
+        """
+        rows = range(1, self._rows + 1) if row == 'all' else [row]
+        return ['' if k == 1 else str(k) for k in rows]
 
     @staticmethod
     def _style(colour, outline):
@@ -67,11 +104,11 @@ class PlotAreaPresenter(PresenterTemplate):
         line to (default is all of them)
         :param colour: the colour of the line
         """
-        self.fig.add_hline(y=value,
-                           row=row,
-                           line_width=2,
-                           line_dash='dash',
-                           line_color=colour)
+        line = {'width': 2, 'dash': 'dash', 'color': colour}
+        self._shapes.extend({'type': 'line', 'xref': f'x{ax} domain',
+                             'yref': f'y{ax}', 'x0': 0, 'x1': 1,
+                             'y0': value, 'y1': value, 'line': line}
+                            for ax in self._subplots(row))
 
     def add_vline(self, value):
         """
@@ -80,10 +117,11 @@ class PlotAreaPresenter(PresenterTemplate):
         :param value: the y value to
         place the line at
         """
-        self.fig.add_vline(x=value,
-                           line_width=2,
-                           line_dash='dash',
-                           line_color='gray')
+        line = {'width': 2, 'dash': 'dash', 'color': 'gray'}
+        self._shapes.extend({'type': 'line', 'xref': f'x{ax}',
+                             'yref': f'y{ax} domain', 'x0': value,
+                             'x1': value, 'y0': 0, 'y1': 1, 'line': line}
+                            for ax in self._subplots())
 
     def add_rect(self, x0, y0, x1, y1, axis,
                  colour=DEFAULT_COLOUR, outline=True, domain=False):
@@ -99,14 +137,12 @@ class PlotAreaPresenter(PresenterTemplate):
         :param domain: if the y values are a fraction of the
         subplot's height, rather than data values
         """
-        self.fig.add_shape(type='rect',
-                           xref=f'x{axis}',
-                           yref=f'y{axis} domain' if domain else f'y{axis}',
-                           x0=x0,
-                           y0=y0,
-                           x1=x1,
-                           y1=y1,
-                           **self._style(colour, outline))
+        self._shapes.append({'type': 'rect',
+                             'xref': f'x{axis}',
+                             'yref': (f'y{axis} domain' if domain
+                                      else f'y{axis}'),
+                             'x0': x0, 'y0': y0, 'x1': x1, 'y1': y1,
+                             **self._style(colour, outline)})
 
     def add_shaded_region(self, start, stop,
                           colour=DEFAULT_COLOUR, outline=True):
@@ -118,9 +154,9 @@ class PlotAreaPresenter(PresenterTemplate):
         :param colour: the fill colour
         :param outline: if to draw the outline
         """
-        self.fig.add_vrect(x0=start,
-                           x1=stop,
-                           **self._style(colour, outline))
+        for ax in self._subplots():
+            self.add_rect(start, 0, stop, 1, ax, colour, outline,
+                          domain=True)
 
     def shade_all(self):
         """
@@ -186,6 +222,7 @@ class PlotAreaPresenter(PresenterTemplate):
                                  shared_xaxes=True,
                                  vertical_spacing=0.02,
                                  start_cell='top-left')
+        self._rows = N
         self.fig.update_layout(height=None if self.fill else FIXED_HEIGHT)
 
         # add data to the subplots
