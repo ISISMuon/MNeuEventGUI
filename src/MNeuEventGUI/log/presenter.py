@@ -1,7 +1,8 @@
 import numpy as np
+from dash.exceptions import PreventUpdate
 
+from MNeuEventGUI.log.selector.presenter import SampleLogSelectorPresenter
 from MNeuEventGUI.log.view import LogView
-from MNeuEventGUI.plot_area.presenter import PlotAreaPresenter
 from MNeuEventGUI.table.column import (
     ButtonColumn,
     DropDownColumn,
@@ -29,18 +30,14 @@ class LogPresenter(TablePresenter):
         widget.
         """
 
+        # the pop up for choosing a sample log (any sample
+        # log can be chosen, even if it is already filtered on)
+        self.selector = SampleLogSelectorPresenter(LOG_TABLE + '-selector')
         # a handle to the data object
         self.data = None
-        # a list of default sample logs
-        self._defaults = ['Temp_Sample', 'Temp']
-        # number of time ok has been clicked in pop-up
-        self._ok_clicks = 0
-        # if we are replacing a sample log (if so which row)
+        # the name of the filter whose sample log is being
+        # replaced, or None if a filter is being added
         self._replace = None
-        # the current name for the pop up
-        self._selected_name = self._defaults[0]
-        # create a plot area for pop up
-        self._plot = PlotAreaPresenter('log')
 
         # create table
         name = TextColumn('Name_' + LOG_TABLE, 'Name')
@@ -104,10 +101,26 @@ class LogPresenter(TablePresenter):
         """
         return LogView(self)
 
+    @property
+    def data(self):
+        """
+        :returns: the data object
+        """
+        return self._data
+
+    @data.setter
+    def data(self, data):
+        """
+        Sets the data object, for the table and the pop up.
+        :param data: the data object
+        """
+        self._data = data
+        self.selector.set_data(data)
+
     def set_data(self, data):
         """
         Set the data object.
-        :param logs: the data object
+        :param data: the data object
         """
         self.data = data
 
@@ -217,123 +230,64 @@ class LogPresenter(TablePresenter):
         :param batch: the index of the active batch
         :returns: the updated data and if to open the sample log pop up
         """
-        if 'change_btn_log-table' == info['colId']:
-            self._selected_name = data[info['rowIndex']]['sample_log-table']
-            self._replace = info['rowIndex']
-            return data, True
+        if 'change_btn_' + LOG_TABLE == info['colId']:
+            row = data[info['rowIndex']]
+            self._replace = row[self.name_col]
+            return data, self.selector.open(row['sample_' + LOG_TABLE])
         else:
             return self.delete_row(info, data, batch), False
 
-    def get_new_log_name(self, data):
+    def default_log(self):
         """
-        This gets the name of the next sample log,
-        based on the default list and then just the
-        first one that is not in use.
-        :param data: the sample log table data
-        :returns: the next name to be used
+        :returns: the name of the sample log to use
+        when none has been chosen
         """
-        if self.data is None:
-            return ''
-        names = self.data.dataset.sample_log_names
-        for default in self._defaults:
-            if default in names:
-                return default
-        return names[0]
+        return self.selector.default_log()
 
-    def show_log_data(self, name):
+    def log_selected(self, log, batch):
         """
-        This method is to populate the sample log pop up with
-        stats and a nice plot.
-        :param name: name of the sample log to be displayed
-        :returns: for the sample log (name) it will yield:
-        - a plot of the data
-        - the max y value
-        - the mean y value
-        - the min y value
-        - the sigma (std)
-        """
-        log = self.data.dataset.get_sample_log(name)
-        value = log['value']
-
-        return (self._plot.new_plot([name], [log]),
-                f'Max: {np.max(value):.3f}',
-                f'Mean: {np.mean(value):.3f}',
-                f'Min: {np.min(value):.3f}',
-                f'Sigma (std): {np.std(value):.3f}')
-
-    def select_log(self, is_open, data):
-        """
-        This method sets up the combo box for
-        the pop up.
-        :param is_open: if the pop up is open (not used)
-        :param data: the sample log table data
-        :returns: a list of names for the combo box and the
-        selected value
-        """
-        options = self.data.dataset.sample_log_names
-        # if replacing/updating a row want to keep the name
-        if self._replace is not None:
-            return options, self._selected_name
-        return options, self.get_new_log_name(data)
-
-    def close_modal(self, ok, cancel, log, data, batch):
-        """
-        A method for closing the pop up. To tell
-        if ok or cancel has been pressed we track
-        the number of ok presses. If ok is pressed
-        we update the sample log table. If cancel is
-        pressed we don't change the sample log table.
-        :param ok: number of times ok has been pressed
-        :param cancel: the number of times cancel has
-        been pressed
-        :param log: the name of the sample log being viewed
-        (if ok is pressed it will be added/updated in the table)
-        :param data: the sample log table data
+        Adds or updates a filter when a sample log is chosen
+        in the pop up. If the pop up was opened from a row's
+        button, that row's filter is changed to the sample
+        log, otherwise a new filter is added. Either way, the
+        filter keeps all of the data in the sample log.
+        :param log: the name of the chosen sample log
         :param batch: the index of the active batch
-        :returns if the pop up is open (always no) and
-        the updated sample log table data.
+        :returns: the updated sample log table data
         """
-        del self._plot.fig
-        self._plot.fig = None
+        if not log:
+            raise PreventUpdate
 
-        # was ok or cancel pressed?
-        if self._ok_clicks < ok:
-            # ok pressed
-            self._ok_clicks += 1
+        log_data = self.data.dataset.get_sample_log(log)
+        min_value = np.min(log_data['value'])
+        max_value = np.max(log_data['value'])
 
-            # the filter keeps all of the data in the log
-            log_data = self.data.dataset.get_sample_log(log)
-            min_value = np.min(log_data['value'])
-            max_value = np.max(log_data['value'])
+        if self._replace is not None:
+            # replace/update row (i.e. graph button pressed)
+            self.data.edit_log_filter(batch,
+                                      self._replace,
+                                      log,
+                                      min_value,
+                                      max_value)
+            self._replace = None
+        else:
+            # new row (i.e. from add button)
+            self.data.add_log_filter(batch,
+                                     self.new_filter_name(batch),
+                                     log,
+                                     min_value,
+                                     max_value)
+        return self.load(self.batch_filters(batch))
 
-            if self._replace is not None:
-                # replace/update row (i.e. graph button pressed)
-                name = data[self._replace][self.name_col]
-                self.data.edit_log_filter(batch,
-                                          name,
-                                          log,
-                                          min_value,
-                                          max_value)
-            else:
-                # new row (i.e. from add button)
-                self.data.add_log_filter(batch,
-                                         self.new_filter_name(batch),
-                                         log,
-                                         min_value,
-                                         max_value)
-        return False, self.load(self.batch_filters(batch))
-
-    def add(self, n, data):
+    def add(self, n):
         """
-        Adds a row to the table.
+        Opens the pop up for choosing the sample log
+        of a new filter.
         :param n: the number of clicks of the add button
-        :param data: A list of the row data (as a dict)
         :returns: if the pop up should be opened (always yes)
-        and the name of the selected sample log on opening
         """
         self._replace = None
-        self._selected_name = self.get_new_log_name(data)
-        return True, self.get_new_log_name(data)
+        return self.selector.open()
 
     def delete_row(self, info: dict, data: dict, batch):
         """
