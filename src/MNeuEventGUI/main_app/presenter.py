@@ -151,6 +151,7 @@ class MainAppPresenter:
         - the filter table column names
         - plot of the amplitude histogram
         - the number of events string
+        - the signal for the batches' names having changed
         The filters and settings are for the active batch.
         :raises GUIError: if the file cannot be read
         """
@@ -164,7 +165,8 @@ class MainAppPresenter:
                     *[no_update] * 5,
                     self.control.headers,
                     {},
-                    self.control.no_events_str)
+                    self.control.no_events_str,
+                    no_update)
 
         if name == self.load.file:
             # same file, so the data (and the number of
@@ -179,7 +181,7 @@ class MainAppPresenter:
                     amp, state, min_time, max_time, num_bins,
                     headers,
                     self.control._filters._amp._plot.fig,
-                    no_update)
+                    no_update, no_update)
         previous = self.load.file
         self.load.set_file(name)
 
@@ -204,4 +206,5 @@ class MainAppPresenter:
                 logs, False,
                 amp, state, min_time, max_time, num_bins,
                 headers, self.plot_amps(data),
-                self.control.no_events_str)
+                self.control.no_events_str,
+                self.control._batch.edited())
