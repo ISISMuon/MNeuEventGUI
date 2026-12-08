@@ -13,7 +13,7 @@ import numpy as np
 import plotly.graph_objects as go
 from dash import no_update
 from dash.exceptions import PreventUpdate
-from plotly.colors import sample_colorscale
+from plotly.colors import sample_colorscale, unlabel_rgb
 
 from MNeuEventGUI.batch.wizard.model import (
     FIELDS,
@@ -43,6 +43,22 @@ AXIS_TICK = 50.e-6
 DEFAULT_SPACING = 5
 # the relative amount a range sweep's default step is shrunk by
 RANGE_EPSILON = 1e-9
+
+
+def viridis_colours(number):
+    """
+    Gets colours from evenly spaced points along the Viridis
+    colour scale, for the sweeps and the batches made from them.
+    :param number: the number of colours
+    :returns: the colours, as lower case hex (which the
+    batch colour picker needs)
+    """
+    if number == 0:
+        return []
+    # the ends of viridis are too dark and too light to see well
+    points = [0.5] if number == 1 else list(np.linspace(0.1, 0.9, number))
+    return ['#{:02x}{:02x}{:02x}'.format(*map(round, unlabel_rgb(colour)))
+            for colour in sample_colorscale('Viridis', points)]
 
 
 class SweepWizardPresenter(PresenterTemplate):
@@ -345,12 +361,7 @@ class SweepWizardPresenter(PresenterTemplate):
         :param axis: the key of an axis
         :returns: the colour of each of the axis's sweeps
         """
-        n = len(self.sweeps(axis))
-        if n == 0:
-            return []
-        # the ends of viridis are too dark and too light to see well
-        points = [0.5] if n == 1 else list(np.linspace(0.1, 0.9, n))
-        return sample_colorscale('Viridis', points)
+        return viridis_colours(len(self.sweeps(axis)))
 
     def render_sweeps(self, axis, changed=None):
         """
