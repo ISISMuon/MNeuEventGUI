@@ -53,29 +53,30 @@ class Sweep:
     """
     A single sweep.
     """
-    name: str
     sweep_type: SweepTypes
     start: float
     end: float
     spacing: int | float
 
-    def to_time_data(self) -> BatchData:
+    def to_time_data(self, name: str) -> BatchData:
         """
         Convert the sweep to a BatchData object over time.
+        :param name: the name of the sweep's filter.
         :returns: the BatchData object corresponding to the sweep.
         """
         sweep_function = TIME_SWEEPS[self.sweep_type]
-        return sweep_function(self.name, self.start, self.end, self.spacing)
+        return sweep_function(name, self.start, self.end, self.spacing)
 
 
-    def to_slog_data(self, sample_log_name: str) -> BatchData:
+    def to_slog_data(self, name: str, sample_log_name: str) -> BatchData:
         """
         Convert the sweep to a BatchData object over a sample log.
+        :param name: the name of the sweep's filter.
         :param sample_log_name: the sample log that the sweep filters over.
         :returns: the BatchData object corresponding to the sweep.
         """
         sweep_function = LOG_SWEEPS[self.sweep_type]
-        return sweep_function(self.name,
+        return sweep_function(name,
                               sample_log_name,
                               self.start,
                               self.end,
@@ -87,8 +88,9 @@ class SweepWizardModel:
     """
     A model for holding the data for the sweep wizard.
     """
-    time_data: list[Sweep]
-    log_data: dict[str, list[Sweep]]
+    # sweeps are keyed by name
+    time_data: dict[str, Sweep] = None
+    log_data: dict[str, dict[str, Sweep]] = None
 
     def to_batch_data(self, combine_type: CombineTypes) -> BatchData | None:
         """
@@ -134,10 +136,10 @@ class SweepWizardModel:
                           sweeps)
 
 
-def concat_time_sweeps(sweeps: list[Sweep]) -> BatchData | None:
+def concat_time_sweeps(sweeps: dict[str, Sweep]) -> BatchData | None:
     """
     Concatenate a list of time sweeps into one BatchData.
-    :param sweeps: the list of sweeps to concatenate.
+    :param sweeps: the sweeps to concatenate, keyed by name.
     :returns: a BatchData object with the sweeps concatenated
         over the time axis, or None if there are no sweeps.
     """
@@ -145,14 +147,14 @@ def concat_time_sweeps(sweeps: list[Sweep]) -> BatchData | None:
         return None
 
     return reduce(lambda result, data: result.concatenate(data),
-                  (sweep.to_time_data() for sweep in sweeps))
+                  (sweep.to_time_data(name) for name, sweep in sweeps.items()))
 
 
-def concat_slog_sweeps(sweeps: list[Sweep],
+def concat_slog_sweeps(sweeps: dict[str, Sweep],
                        sample_log_name: str) -> BatchData | None:
     """
     Concatenate a list of sample log sweeps into one BatchData.
-    :param sweeps: the list of sweeps to concatenate.
+    :param sweeps: the sweeps to concatenate, keyed by name.
     :param sample_log_name: the sample log that the sweeps filter over.
     :returns: a BatchData object with the sweeps concatenated
         over the sample log, or None if there are no sweeps.
@@ -161,5 +163,6 @@ def concat_slog_sweeps(sweeps: list[Sweep],
         return None
 
     return reduce(lambda result, data: result.concatenate(data),
-                  (sweep.to_slog_data(sample_log_name) for sweep in sweeps))
+                  (sweep.to_slog_data(name, sample_log_name)
+                   for name, sweep in sweeps.items()))
 
