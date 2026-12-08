@@ -23,7 +23,11 @@ from MNeuEventGUI.batch.wizard.model import (
     SweepWizardModel,
     describe_filters,
 )
-from MNeuEventGUI.batch.wizard.view import SweepWizardView
+from MNeuEventGUI.batch.wizard.view import (
+    NOT_CALCULATED,
+    TOTAL_TEXT,
+    SweepWizardView,
+)
 from MNeuEventGUI.load_bar.presenter import file_loaded
 from MNeuEventGUI.log.selector.presenter import SampleLogSelectorPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
@@ -37,6 +41,8 @@ NS_TO_S = 1e-9
 AXIS_TICK = 50.e-6
 # the default spacing value (num of subruns for spaces, 1/step size for range)
 DEFAULT_SPACING = 5
+# the relative amount a range sweep's default step is shrunk by
+RANGE_EPSILON = 1e-9
 
 
 class SweepWizardPresenter(PresenterTemplate):
@@ -187,7 +193,9 @@ class SweepWizardPresenter(PresenterTemplate):
                 start = positive.min()
 
         if sweep_type is SweepTypes.RANGE:
-            spacing = (end - start) / DEFAULT_SPACING
+            # shrink the step slightly, as the last subrun is dropped
+            # if floating point error leaves it short of the end
+            spacing = (end - start) / DEFAULT_SPACING * (1 - RANGE_EPSILON)
         else:
             spacing = DEFAULT_SPACING
 
@@ -307,15 +315,16 @@ class SweepWizardPresenter(PresenterTemplate):
         :param changed: the change counter (unused)
         :returns: the rows of the list, if the button for adding
         time is disabled, if the dropdown for combining the axes
-        is hidden, and the total number of subruns (which is
-        cleared, as it may be out of date)
+        is hidden, and the text for the total number of subruns
+        (which is reset, as it may be out of date)
         """
         rows = [self._view.axis_row(axis, self.axis_label(axis),
                                     self.axis_subruns(axis))
                 for axis in self.axes()]
         # the way the axes are combined only matters
         # if more than one has sweeps
-        return rows, self.has_time(), len(self.swept_axes()) < 2, ''
+        return (rows, self.has_time(), len(self.swept_axes()) < 2,
+                NOT_CALCULATED)
 
     def buttons_disabled(self, changed=None, invalid=False):
         """
@@ -400,11 +409,11 @@ class SweepWizardPresenter(PresenterTemplate):
         """
         :param n_clicks: the number of clicks of the calculate button
         :param combine: how the axes are combined
-        :returns: the text for the total number of batches
+        :returns: the text for the total number of subruns
         :raises GUIError: if the axes cannot be combined
         """
         total = self.total_subruns(CombineTypes(combine))
-        return f'{total} batch{"" if total == 1 else "es"}'
+        return TOTAL_TEXT.format(total)
 
     def request_set(self, n_clicks, combine):
         """
