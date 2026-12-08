@@ -27,16 +27,16 @@ class LogPresenterBatchTest(TestHelper):
         self.data.add_log_filter(1, 'mag_field', 'B', 0.7, 0.9)
         return self.presenter.load(self.data._dict(1)['sample_log_filters'])
 
-    def test_close_modal_ok_new_row(self):
-        self.presenter.close_modal(1, 0, 'Temp', [], 1)
+    def test_log_selected_new_row(self):
+        self.presenter.log_selected('Temp', 1)
         self.assertEqual(list(self.data._dict(1)['sample_log_filters']),
                          ['filter 1'])
         self.assert_batch_0_unchanged()
 
-    def test_close_modal_ok_replace_row(self):
-        table = self.add_filter()
-        self.presenter._replace = 0
-        self.presenter.close_modal(1, 0, 'Temp', table, 1)
+    def test_log_selected_replace_row(self):
+        self.add_filter()
+        self.presenter._replace = 'mag_field'
+        self.presenter.log_selected('Temp', 1)
         log_filter = self.data._dict(1)['sample_log_filters']['mag_field']
         self.assertEqual(log_filter['log'], 'Temp')
         self.assert_batch_0_unchanged()

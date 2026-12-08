@@ -3,6 +3,7 @@ import sys
 import unittest
 from unittest import mock
 
+from dash.exceptions import PreventUpdate
 from MNeuEventLib import BatchData
 
 from MNeuEventGUI.log.presenter import LOG_TABLE, LogPresenter
@@ -106,16 +107,15 @@ class LogPresenterTest(TestHelper):
     def test_init(self):
         self.assertEqual(self.presenter._view,
                          self.view())
-        self.assertEqual(self.presenter._defaults,
-                         ['Temp_Sample', 'Temp'])
-
-        self.assertEqual(self.presenter._ok_clicks,
-                         0)
-
         self.assertEqual(self.presenter._replace,
                          None)
-        self.assertEqual(self.presenter._selected_name,
-                         'Temp_Sample')
+        self.assertEqual(self.presenter.selector.ID,
+                         'log-table-selector')
+
+    def test_set_data_sets_selector_data(self):
+        self.assertIs(self.presenter.selector.data, self.data)
+        self.presenter.data = None
+        self.assertIsNone(self.presenter.selector.data)
 
     def test_set_data(self):
         self.presenter.set_data('data')
@@ -211,88 +211,26 @@ class LogPresenterTest(TestHelper):
         self.assertEqual(len(data), 2)
         self.assertData(data[0], 'mag_field', 'B',
                         'between', 0, 3, 0, 1)
-        # changes to the default sample log
         self.assertData(data[1], 'log_default_1', 'Temp',
                         'between', 0, 3, 0, 2)
-        self.assertEqual(self.presenter._selected_name, 'Temp')
-        self.assertEqual(self.presenter._replace, 1)
+        # the pop up opens on the row's sample log
+        self.assertEqual(self.presenter.selector._initial, 'Temp')
+        self.assertEqual(self.presenter._replace, 'log_default_1')
 
-    def test_get_new_log_name_none(self):
+    def test_default_log(self):
+        self.assertEqual(self.presenter.default_log(), 'Temp')
+
+    def test_default_log_no_data(self):
         self.presenter.data = None
-        self.assertEqual(self.presenter.get_new_log_name({}),
-                         '')
+        self.assertEqual(self.presenter.default_log(), '')
 
-    def test_get_new_log_name_default(self):
-        self.assertEqual(self.presenter.get_new_log_name({}),
-                         'Temp')
+    def test_log_selected_none(self):
+        with self.assertRaises(PreventUpdate):
+            self.presenter.log_selected(None, 0)
 
-    def test_get_new_log_name_no_default(self):
-        self.presenter._defaults = ['not a log']
-        # use the first log
-        self.assertEqual(self.presenter.get_new_log_name({}),
-                         'B')
-
-    def test_get_new_log_name_custom_default(self):
-        self.presenter._defaults = ['B']
-        self.assertEqual(self.presenter.get_new_log_name({}),
-                         'B')
-
-    def test_get_new_log_name_in_use(self):
-        # a sample log can be used by multiple filters
-        data = [{'sample_log-table': 'Temp'}]
-        self.assertEqual(self.presenter.get_new_log_name(data),
-                         'Temp')
-
-    def test_get_new_log_name_second_default(self):
-        self.presenter._defaults = ['not a log', 'I']
-        self.assertEqual(self.presenter.get_new_log_name({}),
-                         'I')
-
-    def test_show_log_data(self):
-        self.presenter._plot.new_plot = mock.Mock()
-
-        result = self.presenter.show_log_data('B')
-        self.assertEqual(result[1], 'Max: 1.000')
-        self.assertEqual(result[2], 'Mean: 0.885')
-        self.assertEqual(result[3], 'Min: 0.697')
-        self.assertEqual(result[4], 'Sigma (std): 0.112')
-
-    def test_selecct_log_new(self):
-        options, value = self.presenter.select_log(True, {})
-        self.assertArrays(options, ['B', 'I', 'Temp'])
-        self.assertEqual(value, 'Temp')
-
-    def test_selecct_log_new_with_filters(self):
-        # all logs are available, even if in use
-        data = [{'sample_log-table': 'Temp'}]
-        options, value = self.presenter.select_log(True, data)
-        self.assertArrays(options, ['B', 'I', 'Temp'])
-        self.assertEqual(value, 'Temp')
-
-    def test_selecct_log_replace(self):
-        data = [{'sample_log-table': 'B'}]
-        self.presenter._replace = 0
-        self.presenter._selected_name = 'B'
-        options, value = self.presenter.select_log(True, data)
-        self.assertArrays(options, ['B', 'I', 'Temp'])
-        self.assertEqual(value, 'B')
-
-    def test_close_modal_cancel_pressed(self):
-        table = self.add_filters()
-        state, result = self.presenter.close_modal(0,
-                                                   1,
-                                                   'Temp',
-                                                   table, 0)
-        self.assertFalse(state)
-        self.assertEqual(result, table)
-
-    def test_close_modal_ok_new_row(self):
-        table = self.add_filters()
-        state, result = self.presenter.close_modal(1,
-                                                   1,
-                                                   'Temp',
-                                                   table, 0)
-        self.assertFalse(state)
+    def test_log_selected_new_row(self):
+        self.add_filters()
+        result = self.presenter.log_selected('Temp', 0)
         self.assertEqual(len(result), 3)
         self.assertData(result[row_index(result, 'mag_field')],
                         'mag_field', 'B', 'between',
@@ -305,14 +243,13 @@ class LogPresenterTest(TestHelper):
                         'filter 1', 'Temp', 'between',
                         TEMP_MIN, TEMP_MAX, TEMP_MIN, TEMP_MAX)
 
-    def test_close_modal_ok_replace_row(self):
+    def test_log_selected_replace_row(self):
         table = self.add_filters()
-        self.presenter._replace = row_index(table, 'log_default_1')
-        state, result = self.presenter.close_modal(1,
-                                                   1,
-                                                   'I',
-                                                   table, 0)
-        self.assertFalse(state)
+        info = {'colId': 'change_btn_log-table',
+                'rowIndex': row_index(table, 'log_default_1')}
+        self.presenter.btn_pressed(info, table, 0)
+
+        result = self.presenter.log_selected('I', 0)
         self.assertEqual(len(result), 2)
         self.assertData(result[row_index(result, 'mag_field')],
                         'mag_field', 'B', 'between',
@@ -321,23 +258,11 @@ class LogPresenterTest(TestHelper):
         self.assertData(result[row_index(result, 'log_default_1')],
                         'log_default_1', 'I', 'between',
                         I_MIN, I_MAX, I_MIN, I_MAX)
+        self.assertIsNone(self.presenter._replace)
 
-    def test_close_modal_ok_multiple_clicks(self):
-        data = []
-
-        state, data = self.presenter.close_modal(1,
-                                                 1,
-                                                 'Temp',
-                                                 data, 0)
-        state, data = self.presenter.close_modal(1,
-                                                 2,
-                                                 'I',
-                                                 data, 0)
-        state, data = self.presenter.close_modal(2,
-                                                 2,
-                                                 'B',
-                                                 data, 0)
-        self.assertFalse(state)
+    def test_log_selected_multiple(self):
+        self.presenter.log_selected('Temp', 0)
+        data = self.presenter.log_selected('B', 0)
         self.assertEqual(len(data), 2)
         self.assertData(data[row_index(data, 'filter 1')],
                         'filter 1', 'Temp', 'between',
@@ -347,20 +272,13 @@ class LogPresenterTest(TestHelper):
                         B_MIN, B_MAX, B_MIN, B_MAX)
 
     def test_add(self):
-        data = [{'Delete_log-table': '',
-                 'Name_log-table': 'mag_field',
-                 'sample_log-table': 'B'}]
+        self.presenter._replace = 'mag_field'
+        self.presenter.selector._initial = 'B'
 
-        self.presenter._replace = 0
-        self.presenter._selected_name = 'B'
-
-        state, name = self.presenter.add(1, data)
-        self.assertTrue(state)
-        self.assertEqual(name, 'Temp')
-        self.assertEqual(self.presenter._selected_name,
-                         'Temp')
-        self.assertEqual(self.presenter._replace,
-                         None)
+        self.assertTrue(self.presenter.add(1))
+        self.assertIsNone(self.presenter._replace)
+        # the pop up opens on the default sample log
+        self.assertIsNone(self.presenter.selector._initial)
 
     def test__validate_row(self):
         """

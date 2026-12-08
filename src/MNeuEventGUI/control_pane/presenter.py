@@ -85,7 +85,7 @@ class ControlPanePresenter(PresenterTemplate):
         if self._data is None:
             return self.empty()
 
-        name = self._filters._log.get_new_log_name([])
+        name = self._filters._log.default_log()
         log = self._data.dataset.get_sample_log(name)
         return self._plot.new_plot([name], [log])
 
@@ -107,7 +107,7 @@ class ControlPanePresenter(PresenterTemplate):
                 if name not in names:
                     names.append(name)
         if len(names) == 0:
-            names = [self._filters._log.get_new_log_name([])]
+            names = [self._filters._log.default_log()]
         return names
 
     def make_plot(self, time_data, log_data, state_changed, active):
