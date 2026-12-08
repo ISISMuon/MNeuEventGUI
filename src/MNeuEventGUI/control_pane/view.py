@@ -1,7 +1,7 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, html
 
-from MNeuEventGUI.batch.presenter import ACTIVE
+from MNeuEventGUI.batch.presenter import ACTIVE, EDITED
 from MNeuEventGUI.load_bar.view import FILE_NAME
 from MNeuEventGUI.log.presenter import LOG_TABLE
 from MNeuEventGUI.plot_area.view import PLOT, TOOLTIP
@@ -124,14 +124,16 @@ class ControlPaneView(ViewTemplate):
         # the plot shows every batch, which it reads from the data.
         # The tables show the active batch, and are refilled when it
         # changes or a batch is added or removed, so they are the
-        # signal for the data having changed.
+        # signal for the data having changed. Editing a batch can
+        # change its colour, so that redraws the plot too.
         # The filter type is picked up from the model, so we trigger
         # off the time table's changed state signal. Using the dropdown
         # directly would race with the callback that updates the model.
         callback(Output(plot, 'figure', allow_duplicate=True),
                  [Input(TIME_TABLE, 'rowData'),
                   Input(LOG_TABLE, 'rowData'),
-                  Input(TIME_TABLE + CHANGED_STATE, 'data')],
+                  Input(TIME_TABLE + CHANGED_STATE, 'data'),
+                  Input(EDITED, 'data')],
                  State(ACTIVE, 'value'),
                  prevent_initial_call=True)(presenter.make_plot)
 
