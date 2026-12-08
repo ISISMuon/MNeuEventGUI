@@ -12,7 +12,7 @@ from MNeuEventGUI.batch.presenter import (
     default_colour,
 )
 from MNeuEventGUI.batch.wizard.model import Sweep, SweepTypes
-from MNeuEventGUI.batch.wizard.presenter import TIME_AXIS
+from MNeuEventGUI.batch.wizard.presenter import TIME_AXIS, viridis_colours
 from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 from MNeuEventGUI.utils.errors import GUIError
@@ -420,10 +420,33 @@ class BatchSweepsTest(TestHelper):
         names = self.presenter.labels()
         self.assertEqual(len(names), 6)
         self.assertEqual(names[0], 't [1–2] × Temp: temps [35–36.3]')
-        self.assertEqual(
-            [option_colour(option)
-             for option in self.presenter.batch_options()],
-            [default_colour(index) for index in range(6)])
+
+    def test_set_sweeps_viridis(self):
+        self.replace.side_effect = self.presenter.set_data
+        self.set_sweeps()
+        colours = [option_colour(option)
+                   for option in self.presenter.batch_options()]
+        self.assertEqual(colours, viridis_colours(6))
+        self.assertEqual(len(set(colours)), 6)
+        # the colour picker is given the batch's colour
+        self.assertEqual(self.presenter.open_editor(1, 5)[2], colours[5])
+
+    def test_set_sweeps_viridis_single(self):
+        self.replace.side_effect = self.presenter.set_data
+        wizard = self.presenter.wizard
+        wizard.delete_axis('Temp')
+        sweep = next(iter(wizard.sweeps(TIME_AXIS)))
+        wizard.sweeps(TIME_AXIS)[sweep] = Sweep(
+            SweepTypes.LINSPACE, 't', 1., 3., 1)
+        self.set_sweeps()
+        self.assertEqual(self.presenter._colours, viridis_colours(1))
+
+    def test_add_batch_after_sweeps(self):
+        # batches added later have the default colours
+        self.replace.side_effect = self.presenter.set_data
+        self.set_sweeps()
+        self.presenter.add_batch(1)
+        self.assertEqual(self.presenter.colour(6), default_colour(6))
 
     def test_clear_resets_wizard(self):
         self.presenter.clear()

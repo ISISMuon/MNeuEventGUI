@@ -23,7 +23,10 @@ from plotly.colors import qualitative
 
 from MNeuEventGUI.batch.view import BatchView
 from MNeuEventGUI.batch.wizard.model import CombineTypes
-from MNeuEventGUI.batch.wizard.presenter import SweepWizardPresenter
+from MNeuEventGUI.batch.wizard.presenter import (
+    SweepWizardPresenter,
+    viridis_colours,
+)
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.utils.errors import GUIError
 
@@ -340,7 +343,9 @@ class BatchPresenter(PresenterTemplate):
         Replaces the batches with the ones made by the sweep
         wizard. Each new batch keeps the amplitude filter and
         histogram settings of the active batch, and has an
-        include time filter type.
+        include time filter type. The new batches are coloured
+        from evenly spaced points along the Viridis colour scale,
+        in order (see viridis_colours).
         :param apply: the store that asks for the sweeps to be
         applied (unused)
         :param combine: how the wizard's axes are combined
@@ -378,4 +383,5 @@ class BatchPresenter(PresenterTemplate):
         self.wizard.label_batches(data)
 
         self._replace_data(data)
+        self._colours = viridis_colours(len(data))
         return 0, self.num_batches, False, False

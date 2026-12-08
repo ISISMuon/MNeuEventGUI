@@ -15,6 +15,7 @@ from MNeuEventGUI.batch.wizard.model import (
 from MNeuEventGUI.batch.wizard.presenter import (
     TIME_AXIS,
     SweepWizardPresenter,
+    viridis_colours,
 )
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 from MNeuEventGUI.utils.errors import GUIError
@@ -282,6 +283,16 @@ class SweepWizardPresenterTest(TestHelper):
         texts = [annotation.text for annotation in fig.layout.annotations]
         self.assertTrue(texts[0].startswith('min time'))
         self.assertTrue(texts[1].startswith('max time'))
+
+    def test_viridis_colours(self):
+        self.assertEqual(viridis_colours(0), [])
+        # one colour is from the middle of the scale
+        self.assertEqual(viridis_colours(1), ['#22908c'])
+        colours = viridis_colours(3)
+        self.assertEqual(colours[1], '#22908c')
+        # hex, in lower case, for the batch colour picker
+        for colour in colours:
+            self.assertRegex(colour, '^#[0-9a-f]{6}$')
 
     def test_figure_colours(self):
         self.add_sweep('Temp')
