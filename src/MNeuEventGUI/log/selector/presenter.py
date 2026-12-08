@@ -27,31 +27,33 @@ class SampleLogSelectorPresenter(PresenterTemplate):
     selector pop up. This follows the MVP pattern.
     """
 
-    def __init__(self, ID, excluded=None):
+    def __init__(self, ID, get_data, excluded=None):
         """
         Creates the presenter for the selector.
         :param ID: the prefix for the IDs of the selector's
         components, so that there can be more than one
+        :param get_data: a function returning the BatchData
+        object of the widget using the selector (or None)
         :param excluded: a function returning the names of
         the sample logs that cannot be chosen (by default,
         every sample log can be chosen)
         """
         self.ID = ID
-        self.data = None
+        self._get_data = get_data
         self._excluded = excluded or list
-        self._defaults = list(DEFAULT_LOGS)
+        self._defaults = DEFAULT_LOGS
         # the sample log to show when the pop up opens
         # (None means the default one)
         self._initial = None
         self._plot = PlotAreaPresenter(ID + '-plot')
         self._view = SampleLogSelectorView(self)
 
-    def set_data(self, data):
+    @property
+    def data(self):
         """
-        Set the data object.
-        :param data: the BatchData object
+        :returns: the BatchData object (None if there is no data)
         """
-        self.data = data
+        return self._get_data()
 
     def options(self):
         """
@@ -64,15 +66,18 @@ class SampleLogSelectorPresenter(PresenterTemplate):
         return [name for name in self.data.dataset.sample_log_names
                 if name not in excluded]
 
-    def default_log(self):
+    def default_log(self, options=None):
         """
         Gets the sample log to show first, which is the
         first of the defaults that can be chosen, or else
         the first sample log that can be chosen.
+        :param options: the sample logs that can be chosen,
+        if they are already known
         :returns: the name of the sample log, or an empty
         string if there are none
         """
-        options = self.options()
+        if options is None:
+            options = self.options()
         for default in self._defaults:
             if default in options:
                 return default
@@ -101,7 +106,7 @@ class SampleLogSelectorPresenter(PresenterTemplate):
         options = self.options()
         if self._initial is not None:
             return options, self._initial
-        return options, self.default_log()
+        return options, self.default_log(options)
 
     def show_log_data(self, name):
         """

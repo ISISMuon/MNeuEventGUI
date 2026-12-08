@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from MNeuEventLib import BatchData
 
@@ -10,6 +11,8 @@ from MNeuEventGUI.batch.presenter import (
     batch_file_names,
     batch_label,
 )
+from MNeuEventGUI.batch.wizard.model import Sweep, SweepTypes
+from MNeuEventGUI.batch.wizard.presenter import TIME_AXIS
 from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 from MNeuEventGUI.utils.errors import GUIError
@@ -170,6 +173,107 @@ class BatchPresenterTest(TestHelper):
         self.presenter.remove_batch(None, 0)
         self.assertEqual(batch_searches(self.presenter.batch_options()),
                          [(0, 'Batch 0'), (1, 'Batch 1')])
+
+
+
+class BatchSweepsTest(TestHelper):
+    """
+    Tests for replacing the batches with the sweep wizard's.
+    """
+
+    def setUp(self):
+        self.data = BatchData(FILE, 64, NUM_BATCHES)
+        self.filters = FilterPresenter(NUM_BATCHES)
+        self.filters.set_data(self.data)
+        self.replace = mock.Mock()
+        self.presenter = BatchPresenter(self.filters, NUM_BATCHES,
+                                        self.replace)
+        self.presenter.set_data(self.data)
+        # the active batch has filters and settings
+        self.data.add_time_filter(1, 'tf', 1., 2.)
+        self.data.add_log_filter(1, 'lf', 'Temp', 36., 37.)
+        self.data.set_ampl_baseline(1, 5.)
+        self.data.set_histogram_settings(1, 0.1, 10., 100)
+        self.data.set_time_type(1, 'exclude')
+
+        wizard = self.presenter.wizard
+        wizard.add_time_axis()
+        sweep = wizard.add_sweep(TIME_AXIS, SweepTypes.LINSPACE)
+        wizard.sweeps(TIME_AXIS)[sweep] = Sweep(
+            SweepTypes.LINSPACE, 't', 1., 3., 2)
+        wizard.add_log_axis('Temp')
+        sweep = wizard.add_sweep('Temp', SweepTypes.LINSPACE)
+        wizard.sweeps('Temp')[sweep] = Sweep(
+            SweepTypes.LINSPACE, 'temps', 35., 39., 3)
+
+    def set_sweeps(self, combine='combinations'):
+        result = self.presenter.set_sweeps(1, combine, 1)
+        self.replace.assert_called_once()
+        return result, self.replace.call_args[0][0]
+
+    def test_set_sweeps(self):
+        # the replaced data would update num_batches (see set_data)
+        self.replace.side_effect = self.presenter.set_data
+        result, data = self.set_sweeps()
+        self.assertEqual(result, (0, 6, False, False))
+        self.assertIsNotNone(data.dataset)
+        self.assertEqual(len(data), 6)
+
+    def test_set_sweeps_filters(self):
+        _, data = self.set_sweeps()
+        filters = data._dict(4)
+        # the old filters are replaced by the sweeps
+        self.assertEqual(filters['time_filters'],
+                         {'t': {'start': 2., 'end': 3.}})
+        self.assertEqual(list(filters['sample_log_filters']), ['temps'])
+
+    def test_set_sweeps_keeps_active_settings(self):
+        _, data = self.set_sweeps()
+        for index in range(len(data)):
+            filters = data._dict(index)
+            # the amplitude baseline is stored for every detector
+            self.assertEqual(filters['amplitudes'],
+                             {'18446744073709551615': 5.})
+            self.assertEqual(filters['hist_settings'],
+                             {'min_time': 100, 'max_time': 10000,
+                              'n_bins': 100})
+            # the sweeps choose the data to keep
+            self.assertEqual(filters['time_filter_type'], 'Include')
+
+    def test_set_sweeps_labels(self):
+        wizard = self.presenter.wizard
+        sweep = next(iter(wizard.sweeps('Temp')))
+        wizard.sweeps('Temp')[sweep] = Sweep(
+            SweepTypes.LINSPACE, 'temps', 35., 39., 2)
+        _, data = self.set_sweeps('match')
+        self.assertEqual(data.labels,
+                         ['t [1–2] × Temp: temps [35–37]',
+                          't [2–3] × Temp: temps [37–39]'])
+
+    def test_set_sweeps_mismatch(self):
+        # time has 2 subruns and Temp has 3, so they cannot be paired
+        with self.assertRaises(GUIError):
+            self.presenter.set_sweeps(1, 'match', 1)
+        self.replace.assert_not_called()
+        # the data is checked before it is changed
+        self.assertEqual(len(self.data), NUM_BATCHES)
+
+    def test_set_sweeps_no_data(self):
+        self.presenter.clear()
+        with self.assertRaises(GUIError):
+            self.presenter.set_sweeps(1, 'match', 0)
+
+    def test_labels(self):
+        self.data.set_label(1, 'named')
+        self.assertEqual(self.presenter.labels(),
+                         ['Batch 0', 'named', 'Batch 2'])
+        self.assertEqual(batch_searches(self.presenter.batch_options()),
+                         [(0, 'Batch 0'), (1, 'named'), (2, 'Batch 2')])
+
+    def test_clear_resets_wizard(self):
+        self.presenter.clear()
+        self.assertEqual(self.presenter.wizard.axes(), [])
+        self.assertIsNone(self.presenter.wizard.data)
 
 
 if __name__ == '__main__':

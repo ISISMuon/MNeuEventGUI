@@ -84,7 +84,10 @@ class MainAppPresenter:
         names of the files for each batch, separated by commas)
         :raises GUIError: if the data cannot be saved
         """
-        data = self.load.get_data
+        # the control pane has the current data, which may have
+        # been replaced since the file was loaded (e.g. by the
+        # sweep wizard)
+        data = self.control.data
         if 'None' in name:
             return ''
         dtype = name[0]
