@@ -42,13 +42,17 @@ class ControlPaneView(ViewTemplate):
                 ],
                      id=presenter.component_id(CONTROLS),
                      # the column is narrow, so the box is given
-                     # less padding than a card body's. The box is
-                     # no taller than the row, so the filters
-                     # scroll rather than the app (the controls
-                     # are the card's own children, so that they
-                     # can be sized by it)
-                     class_name='p-2 mh-100 w-100',
+                     # less padding than a card body's. The box
+                     # shrinks to leave room for the sweep wizard's
+                     # button below it, so the filters scroll
+                     # rather than the app (the controls are the
+                     # card's own children, so that they can be
+                     # sized by it)
+                     class_name='p-2 w-100 flex-shrink-1',
                      style=self.controls_style(False)),
+            # the wizard's button is outside the box, so it is
+            # not faded with it (it is disabled instead)
+            presenter._batch.wizard.layout,
             html.H5(NO_DATA,
                     id=presenter.component_id(CONTROLS_MSG),
                     style=self.message_style(False)),
@@ -76,9 +80,11 @@ class ControlPaneView(ViewTemplate):
         filter controls, which is faded out and cannot be
         used when there is no data
         """
+        # the box can shrink below the height of its contents
+        style = {'minHeight': 0}
         if loaded:
-            return {}
-        return {'opacity': 0.25, 'pointerEvents': 'none'}
+            return style
+        return {**style, 'opacity': 0.25, 'pointerEvents': 'none'}
 
     @staticmethod
     def message_style(loaded):

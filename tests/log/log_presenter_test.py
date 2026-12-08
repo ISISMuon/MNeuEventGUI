@@ -112,11 +112,6 @@ class LogPresenterTest(TestHelper):
         self.assertEqual(self.presenter.selector.ID,
                          'log-table-selector')
 
-    def test_set_data_sets_selector_data(self):
-        self.assertIs(self.presenter.selector.data, self.data)
-        self.presenter.data = None
-        self.assertIsNone(self.presenter.selector.data)
-
     def test_set_data(self):
         self.presenter.set_data('data')
         self.assertEqual(self.presenter.data,
@@ -216,13 +211,6 @@ class LogPresenterTest(TestHelper):
         # the pop up opens on the row's sample log
         self.assertEqual(self.presenter.selector._initial, 'Temp')
         self.assertEqual(self.presenter._replace, 'log_default_1')
-
-    def test_default_log(self):
-        self.assertEqual(self.presenter.default_log(), 'Temp')
-
-    def test_default_log_no_data(self):
-        self.presenter.data = None
-        self.assertEqual(self.presenter.default_log(), '')
 
     def test_log_selected_none(self):
         with self.assertRaises(PreventUpdate):

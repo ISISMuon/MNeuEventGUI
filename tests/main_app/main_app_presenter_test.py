@@ -9,6 +9,7 @@ import h5py
 import numpy as np
 import pytest
 from dash import no_update
+from MNeuEventLib import BatchData
 
 from MNeuEventGUI.main_app.presenter import MainAppPresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
@@ -438,6 +439,23 @@ class MainAppPresenterTest(TestHelper):
         # load into another batch to check the contents
         data.load_filters(0, file_name)
         self.assertEqual(list(data._dict(0)['time_filters']), ['unit'])
+
+    def test_save_filters_after_replacing_the_data(self):
+        """
+        The data is saved from the control pane, so data that
+        replaced the loaded data (e.g. from the sweep wizard)
+        is saved.
+        """
+        app = MainAppPresenter(dummy_open, NUM_BATCHES)
+        _ = app.load_nxs(FILE, DEBUG, 0)
+        new = BatchData(FILE, 64, 2)
+        new.add_time_filter(1, "swept", 1.2, 2)
+        app.control.replace_data(new)
+
+        file_name = os.path.join(self.make_temp_dir(), 'filters.json')
+        app.save_data('j' + file_name, 1)
+        new.load_filters(0, file_name)
+        self.assertEqual(list(new._dict(0)['time_filters']), ['swept'])
 
     def test_save_filters_after_removing_a_batch(self):
         app = MainAppPresenter(dummy_open, NUM_BATCHES)

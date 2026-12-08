@@ -145,7 +145,8 @@ class ControlPanePresenterTest(TestHelper):
 
     def test_enable_controls(self):
         controls, message = self.presenter.enable_controls('run.nxs')
-        self.assertEqual(controls, {})
+        # the box is not faded, but can still shrink
+        self.assertEqual(controls, {'minHeight': 0})
         # the message asking for data is only shown without it
         self.assertEqual(message, {'display': 'none'})
 
@@ -401,6 +402,36 @@ class DisplayHoverTest(TestHelper):
                               ['Batch 0: Keep data: False',
                                'Batch 1: Keep data: False. Added by: unit',
                                'Batch 2: Keep data: True'])
+
+
+
+class ControlPaneDataTest(TestHelper):
+    """
+    Tests for loading and replacing the data.
+    """
+
+    def setUp(self):
+        self.data = BatchData(FILE, 64, NUM_BATCHES)
+        self.presenter = ControlPanePresenter(NUM_BATCHES)
+        self.presenter.set_data(self.data)
+        self.wizard = self.presenter._batch.wizard
+        self.wizard.add_time_axis()
+
+    def test_set_data_resets_wizard(self):
+        self.presenter.set_data(BatchData(FILE, 64, NUM_BATCHES))
+        self.assertEqual(self.wizard.axes(), [])
+
+    def test_replace_data(self):
+        new = BatchData(FILE, 64, 5)
+        self.presenter.replace_data(new)
+        self.assertIs(self.presenter.data, new)
+        self.assertIs(self.presenter._filters._data, new)
+        self.assertIs(self.presenter._filters._log.data, new)
+        self.assertIs(self.wizard.data, new)
+        self.assertEqual(self.presenter.num_batches, 5)
+        self.assertEqual(len(self.presenter._filters._batches), 5)
+        # the wizard keeps its sweeps, so they can be changed
+        self.assertTrue(self.wizard.has_time())
 
 
 if __name__ == '__main__':

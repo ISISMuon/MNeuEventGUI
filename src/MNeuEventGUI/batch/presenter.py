@@ -11,6 +11,8 @@ import os
 from plotly.colors import qualitative
 
 from MNeuEventGUI.batch.view import BatchView
+from MNeuEventGUI.batch.wizard.model import CombineTypes
+from MNeuEventGUI.batch.wizard.presenter import SweepWizardPresenter
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.utils.errors import GUIError
 
@@ -70,17 +72,25 @@ class BatchPresenter(PresenterTemplate):
     """
     ID = BATCH_ID
 
-    def __init__(self, filters, num_batches=INITIAL_BATCHES):
+    def __init__(self, filters, num_batches=INITIAL_BATCHES,
+                 replace_data=None):
         """
         This creates the presenter object for the
         widget.
         :param filters: the FilterPresenter, which keeps
         the GUI state of each batch
         :param num_batches: the number of batches to start with
+        :param replace_data: a function that gives the GUI a new
+        BatchData object (e.g. one made by the sweep wizard)
         """
         self._data = None
         self._filters = filters
         self.num_batches = num_batches
+        self._replace_data = replace_data
+        # the sweep wizard makes the batches from sweeps over
+        # time and sample logs, replacing the existing filters
+        self.wizard = SweepWizardPresenter(filters.has_filters,
+                                           lambda: self._data)
         self._view = BatchView(self)
 
     def set_data(self, data):
@@ -89,8 +99,7 @@ class BatchPresenter(PresenterTemplate):
         :param data: the BatchData object
         """
         self._data = data
-        # there is no get_n_subruns function for the BatchData currently
-        self.num_batches = len(self._data.labels)
+        self.num_batches = len(self._data)
 
     def clear(self):
         """
@@ -99,6 +108,19 @@ class BatchPresenter(PresenterTemplate):
         """
         self._data = None
         self.num_batches = INITIAL_BATCHES
+        self.wizard.reset()
+
+    def labels(self):
+        """
+        Gets the label of each batch, which is its label in the
+        data (e.g. from the sweep wizard) if it has one.
+        :returns: the labels
+        """
+        # the data builds the list of labels each time it is asked
+        names = self._data.labels if self._data is not None else []
+        return [names[batch] if batch < len(names)
+                and names[batch] is not None else batch_label(batch)
+                for batch in range(self.num_batches)]
 
     def batch_options(self):
         """
@@ -107,11 +129,10 @@ class BatchPresenter(PresenterTemplate):
         """
         # the labels are components, so the dropdown searches
         # the 'search' key instead of the label
-        return [{'label': BatchView.batch_option(batch_colour(index),
-                                                 batch_label(index)),
+        return [{'label': BatchView.batch_option(batch_colour(index), label),
                  'value': index,
-                 'search': batch_label(index)}
-                for index in range(self.num_batches)]
+                 'search': label}
+                for index, label in enumerate(self.labels())]
 
     def batch_controls(self, num_batches=None):
         """
@@ -178,3 +199,49 @@ class BatchPresenter(PresenterTemplate):
         self._filters.remove_batch(active)
         self.num_batches -= 1
         return min(active, self.num_batches - 1), self.num_batches
+
+    def set_sweeps(self, apply, combine, active):
+        """
+        Replaces the batches with the ones made by the sweep
+        wizard. Each new batch keeps the amplitude filter and
+        histogram settings of the active batch, and has an
+        include time filter type.
+        :param apply: the store that asks for the sweeps to be
+        applied (unused)
+        :param combine: how the wizard's axes are combined
+        :param active: the index of the active batch
+        :returns: the index of the active batch (the first), the
+        number of batches, and that the wizard is closed
+        :raises GUIError: if there is no data, or the sweeps
+        cannot be made
+        """
+        if self._data is None:
+            raise GUIError('Please load a file before setting sweeps.')
+        sweeps = self.wizard.get_sweep_batch_data(CombineTypes(combine))
+
+        # the sweeps have no dataset, so they are combined with
+        # a single batch of the loaded data, which has had its
+        # filters removed (but keeps the rest of its settings)
+        template = self._data
+        for index in reversed(range(len(template))):
+            if index != active:
+                template.remove_batch(index)
+        filters = template._dict(0)
+        for name in filters['time_filters']:
+            template.remove_time_filter(0, name)
+        for name in filters['sample_log_filters']:
+            template.remove_log_filter(0, name)
+        template.set_label(0, None)
+        template.set_time_type(0, 'include')
+
+        data = template.combinations(sweeps)
+        # combining resets the histogram settings. The data
+        # stores whole ns, the GUI uses microseconds
+        hist = filters['hist_settings']
+        data.set_histogram_settings('all', hist['min_time'] / 1e3,
+                                    hist['max_time'] / 1e3,
+                                    hist['n_bins'])
+        self.wizard.label_batches(data)
+
+        self._replace_data(data)
+        return 0, self.num_batches, False, False

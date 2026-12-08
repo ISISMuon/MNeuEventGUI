@@ -67,6 +67,14 @@ class FilterPresenter(PresenterTemplate):
         """
         self._batches.append(new_batch_state())
 
+    def reset_batches(self, num_batches):
+        """
+        Replaces the widget state of every batch with
+        the state for new batches.
+        :param num_batches: the number of batches
+        """
+        self._batches = [new_batch_state() for _ in range(num_batches)]
+
     def remove_batch(self, index):
         """
         Removes the widget state for a batch.

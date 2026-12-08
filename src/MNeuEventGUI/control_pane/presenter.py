@@ -5,7 +5,6 @@ from MNeuEventGUI.batch.presenter import (
     INITIAL_BATCHES,
     BatchPresenter,
     batch_colour,
-    batch_label,
 )
 from MNeuEventGUI.control_pane.view import ControlPaneView
 from MNeuEventGUI.filters.presenter import FilterPresenter
@@ -35,7 +34,8 @@ class ControlPanePresenter(PresenterTemplate):
         """
         self._data = None
         self._filters = FilterPresenter(num_batches)
-        self._batch = BatchPresenter(self._filters, num_batches)
+        self._batch = BatchPresenter(self._filters, num_batches,
+                                     self.replace_data)
         self._plot = PlotAreaPresenter('main', fill=True)
         self._view = ControlPaneView(self)
 
@@ -203,11 +203,37 @@ class ControlPanePresenter(PresenterTemplate):
                     self._plot.add_rect(x0, y_min, x1, y_max, ax,
                                         colour, outline)
 
+    @property
+    def data(self):
+        """
+        :returns: the BatchData object (None if no file is loaded)
+        """
+        return self._data
+
     def set_data(self, data):
         """
-        A simple setter for the Data
+        Sets the data for a newly loaded file.
         Will also reset the range for the plot
-        :param data: MuonEventData
+        and the sweep wizard.
+        :param data: the BatchData object
+        """
+        self._set_data(data)
+        self._batch.wizard.reset()
+
+    def replace_data(self, data):
+        """
+        Replaces the data with a new BatchData object for the
+        same file (e.g. one made by the sweep wizard), which
+        may have a different number of batches.
+        :param data: the BatchData object
+        """
+        self._set_data(data)
+        self._filters.reset_batches(len(data))
+
+    def _set_data(self, data):
+        """
+        Gives the data to the widgets.
+        :param data: the BatchData object
         """
         self._plot.reset_plot_range()
         self._data = data
@@ -285,10 +311,10 @@ class ControlPanePresenter(PresenterTemplate):
         bbox = pt['bbox']
 
         lines = []
-        for batch in range(self.num_batches):
+        for batch, label in enumerate(self._batch.labels()):
             filters = self._data._dict(batch)
             rows = self._filters._time.load(filters['time_filters'])
-            lines.append(f'{batch_label(batch)}: '
+            lines.append(f'{label}: '
                          + self._hover_txt(pt['x'],
                                            self.keeps_data(batch, pt['x']),
                                            rows,

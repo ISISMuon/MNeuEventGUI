@@ -1,6 +1,12 @@
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
+from MNeuEventGUI.batch.wizard.view import (
+    APPLY,
+    AXES_CANVAS,
+    COMBINE,
+    SWEEPS_CANVAS,
+)
 from MNeuEventGUI.view_template import ViewTemplate
 
 
@@ -52,9 +58,12 @@ class BatchView(ViewTemplate):
                          clearable=False,
                          searchable=True,
                          placeholder='Search batches',
-                         # the bar wraps rather than squeezing the
+                         # the dropdown takes the space left by the
+                         # buttons, so a long name is cut short (see
+                         # batch_option) rather than widening the bar.
+                         # The bar wraps rather than squeezing the
                          # dropdown too narrow to read a batch's name
-                         style={'flex': '1 1 auto', 'minWidth': '6rem'}),
+                         style={'flex': '1 1 0', 'minWidth': '6rem'}),
             icon_button('bi-chevron-right', presenter.component_id('next'),
                         'Next batch', next_disabled),
             icon_button('bi-plus-lg', presenter.component_id('add'),
@@ -86,10 +95,17 @@ class BatchView(ViewTemplate):
         :param colour: the colour of the batch
         :param label: the name of the batch
         :returns: the label of the batch's entry in the
-        dropdown, which is its name marked with its colour
+        dropdown, which is its name marked with its colour.
+        A name too long to fit ends with '...', and is shown
+        in full when hovered over
         """
         return html.Span([html.Span(style=BatchView.swatch_style(colour)),
-                          label])
+                          label],
+                         title=label,
+                         style={'display': 'block',
+                                'overflow': 'hidden',
+                                'textOverflow': 'ellipsis',
+                                'whiteSpace': 'nowrap'})
 
     def set_callbacks(self, presenter):
         """
@@ -133,3 +149,16 @@ class BatchView(ViewTemplate):
                  Input(remove, 'n_clicks'),
                  State(active, 'value'),
                  prevent_initial_call=True)(presenter.remove_batch)
+
+        # the sweep wizard replaces the batches
+        wizard = presenter.wizard.component_id
+        callback([Output(active, 'value', allow_duplicate=True),
+                  Output(num_batches, 'data', allow_duplicate=True),
+                  Output(wizard(AXES_CANVAS), 'is_open',
+                         allow_duplicate=True),
+                  Output(wizard(SWEEPS_CANVAS), 'is_open',
+                         allow_duplicate=True)],
+                 Input(wizard(APPLY), 'data'),
+                 [State(wizard(COMBINE), 'value'),
+                  State(active, 'value')],
+                 prevent_initial_call=True)(presenter.set_sweeps)
