@@ -7,7 +7,7 @@ import numpy as np
 from dash import no_update
 from MNeuEventLib import BatchData
 
-from MNeuEventGUI.batch.presenter import batch_colour
+from MNeuEventGUI.batch.presenter import default_colour
 from MNeuEventGUI.control_pane.presenter import ControlPanePresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 
@@ -51,7 +51,7 @@ class ControlPanePresenterTest(TestHelper):
         Make the plot, as the callback would.
         :param active: the index of the active batch
         """
-        self.presenter.make_plot([], [], False, active)
+        self.presenter.make_plot([], [], False, 0, active)
 
     def assert_new_plot(self, names):
         """
@@ -85,15 +85,15 @@ class ControlPanePresenterTest(TestHelper):
     def test_make_plot_with_real_plot(self):
         self.data.add_log_filter(0, 'log_temp', 'Temp', 36., 37.)
         self.data.add_time_filter(1, 'first', 1., 4.)
-        fig = self.presenter.make_plot([], [], False, 0)
+        fig = self.presenter.make_plot([], [], False, 0, 0)
 
         self.assertEqual([trace.name for trace in fig.data], ['Temp'])
         rects = [shape for shape in fig.layout.shapes
                  if shape.type == 'rect']
         # one shaded region per batch, with the active batch last
         self.assertEqual([rect.fillcolor for rect in rects],
-                         [batch_colour(1), batch_colour(2),
-                          batch_colour(0)])
+                         [default_colour(1), default_colour(2),
+                          default_colour(0)])
         # the log filter for batch 0 is drawn with two lines
         lines = [shape.y0 for shape in fig.layout.shapes
                  if shape.type == 'line']
@@ -300,7 +300,7 @@ class BatchPlotTest(TestHelper):
         self.presenter._batch.remove_batch(None, 0)
         self.presenter._plot = mock.Mock()
         self.presenter.add_filter_shading = mock.Mock()
-        self.presenter.make_plot([], [], False, 1)
+        self.presenter.make_plot([], [], False, 0, 1)
         calls = [call[0] for call in
                  self.presenter.add_filter_shading.call_args_list]
         self.assertEqual([call[0] for call in calls], [0, 1])
@@ -351,9 +351,9 @@ class DisplayHoverTest(TestHelper):
         self.assertEqual(result[0], True)
         self.assertArrays(result[1], [1, 2, 3, 4])
         self.check_hover_text(result[2], 0.5,
-                              ['Batch 0: Keep data: True',
-                               'Batch 1: Keep data: True',
-                               'Batch 2: Keep data: True'])
+                              ['Subrun 0: Keep data: True',
+                               'Subrun 1: Keep data: True',
+                               'Subrun 2: Keep data: True'])
 
     def test_filters_per_batch(self):
         self.data.add_time_filter(0, 'unit', 0.4, 0.6)
@@ -366,11 +366,11 @@ class DisplayHoverTest(TestHelper):
         lines = [child.children for child in result[2].children][3:]
         # the data does not keep the order the filters were added
         self.assertIn(lines[0],
-                      ['Batch 0: Keep data: True. Added by: unit, test',
-                       'Batch 0: Keep data: True. Added by: test, unit'])
+                      ['Subrun 0: Keep data: True. Added by: unit, test',
+                       'Subrun 0: Keep data: True. Added by: test, unit'])
         self.assertEqual(lines[1:],
-                         ['Batch 1: Keep data: False. Removed by: test',
-                          'Batch 2: Keep data: False. Removed by: unit'])
+                         ['Subrun 1: Keep data: False. Removed by: test',
+                          'Subrun 2: Keep data: False. Removed by: unit'])
 
     def test_not_over_filters(self):
         self.data.add_time_filter(0, 'unit', 0.4, 0.6)
@@ -380,9 +380,9 @@ class DisplayHoverTest(TestHelper):
         # batch 1 excludes nothing here, but the point is before
         # the first frame, so it has no data to keep either
         self.check_hover_text(result[2], 0.2,
-                              ['Batch 0: Keep data: False',
-                               'Batch 1: Keep data: False',
-                               'Batch 2: Keep data: True'])
+                              ['Subrun 0: Keep data: False',
+                               'Subrun 1: Keep data: False',
+                               'Subrun 2: Keep data: True'])
 
     def test_log_filter(self):
         # the sample log is 36 K from 1 s to 3 s
@@ -391,9 +391,9 @@ class DisplayHoverTest(TestHelper):
         self.data.add_log_filter(1, 'log_temp', 'Temp', 35.5, 36.5)
         result = self.presenter.display_hover(self.hover_at(2.))
         self.check_hover_text(result[2], 2.,
-                              ['Batch 0: Keep data: True',
-                               'Batch 1: Keep data: True. Added by: unit',
-                               'Batch 2: Keep data: True'])
+                              ['Subrun 0: Keep data: True',
+                               'Subrun 1: Keep data: True. Added by: unit',
+                               'Subrun 2: Keep data: True'])
 
     def test_outside_log_filter(self):
         # the data is kept by the time filter, but the sample
@@ -403,9 +403,9 @@ class DisplayHoverTest(TestHelper):
         self.data.add_log_filter(1, 'log_temp', 'Temp', 35.5, 36.5)
         result = self.presenter.display_hover(self.hover_at(3.5))
         self.check_hover_text(result[2], 3.5,
-                              ['Batch 0: Keep data: False',
-                               'Batch 1: Keep data: False. Added by: unit',
-                               'Batch 2: Keep data: True'])
+                              ['Subrun 0: Keep data: False',
+                               'Subrun 1: Keep data: False. Added by: unit',
+                               'Subrun 2: Keep data: True'])
 
 
 

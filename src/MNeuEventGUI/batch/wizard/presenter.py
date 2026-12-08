@@ -280,16 +280,20 @@ class SweepWizardPresenter(PresenterTemplate):
     @staticmethod
     def label_batches(data):
         """
-        Labels each batch with a description of its filters.
-        Labels must be unique, so a repeated description
-        has the index of the batch added.
+        Labels each batch with a description of its filters,
+        which is the batch's initial name. Labels must be unique,
+        so a repeated description has the index of the batch
+        added. A batch with no description is left unlabelled,
+        to be given a default name (see BatchPresenter).
         :param data: the BatchData made by the wizard
         """
         used = set()
         for index in range(len(data)):
-            label = describe_filters(data._dict(index)) or f'Batch {index}'
+            label = describe_filters(data._dict(index))
+            if not label:
+                continue
             if label in used:
-                label = f'{label} (Batch {index})'
+                label = f'{label} (Subrun {index})'
             used.add(label)
             data.set_label(index, label)
 

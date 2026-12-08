@@ -2,7 +2,7 @@ import dash
 import dash_bootstrap_components as dbc
 from dash import Dash, Input, Output, State, callback, dcc, html
 
-from MNeuEventGUI.batch.presenter import ACTIVE
+from MNeuEventGUI.batch.presenter import ACTIVE, EDITED
 from MNeuEventGUI.filters.view import FILTER_FILE
 from MNeuEventGUI.load_bar.view import FILE_NAME
 from MNeuEventGUI.log.presenter import LOG_TABLE
@@ -121,7 +121,8 @@ class MainApp(Dash):
 
         # Plots the data after it is loaded. A new file means a new
         # data object, so the filters and settings are read back
-        # from it, to keep the GUI and the data in step.
+        # from it, to keep the GUI and the data in step. The new
+        # data has new batch names, so the batch dropdown is redrawn.
         callback([Output('main_plot', 'figure'),
                   Output(TIME_TABLE, 'rowData', allow_duplicate=True),
                   Output(TIME_TABLE + ADD, 'disabled'),
@@ -135,7 +136,8 @@ class MainApp(Dash):
                   Output('num-bins', 'value', allow_duplicate=True),
                   Output(TIME_TABLE, 'columnDefs', allow_duplicate=True),
                   Output('amp' + PLOT, 'figure'),
-                  Output('N_events', 'children', allow_duplicate=True)],
+                  Output('N_events', 'children', allow_duplicate=True),
+                  Output(EDITED, 'data', allow_duplicate=True)],
                  Input(FILE_NAME, 'children'),
                  [State('debug', 'on'),
                   State(ACTIVE, 'value')],

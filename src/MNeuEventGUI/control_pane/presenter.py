@@ -1,11 +1,7 @@
 from dash import no_update
 from MNeuEventLib import _get_filter_times
 
-from MNeuEventGUI.batch.presenter import (
-    INITIAL_BATCHES,
-    BatchPresenter,
-    batch_colour,
-)
+from MNeuEventGUI.batch.presenter import INITIAL_BATCHES, BatchPresenter
 from MNeuEventGUI.control_pane.view import ControlPaneView
 from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.load_bar.presenter import file_loaded
@@ -110,7 +106,8 @@ class ControlPanePresenter(PresenterTemplate):
             names = [self._filters._log.default_log()]
         return names
 
-    def make_plot(self, time_data, log_data, state_changed, active):
+    def make_plot(self, time_data, log_data, state_changed, edited,
+                  active):
         """
         This method creates a plot.
         If no sample logs are selected, it will just plot a
@@ -171,7 +168,7 @@ class ControlPanePresenter(PresenterTemplate):
         :param names: the names of the plotted sample logs
         :param outline: if to outline the shaded regions
         """
-        colour = batch_colour(batch)
+        colour = self._batch.colour(batch)
         # with no filters, all of the data is kept
         intervals = (list(zip(start, stop))
                      or [(self._plot._min, self._plot._max)])

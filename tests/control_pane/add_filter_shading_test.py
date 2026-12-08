@@ -3,7 +3,7 @@ from unittest import mock
 
 from MNeuEventLib import BatchData
 
-from MNeuEventGUI.batch.presenter import batch_colour
+from MNeuEventGUI.batch.presenter import default_colour
 from MNeuEventGUI.control_pane.presenter import ControlPanePresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 from tests.data_paths import FILE
@@ -40,7 +40,7 @@ class AddFilterShadingTest(TestHelper):
     def test_none(self):
         self.presenter.add_filter_shading(1, [], [], [], ['Temp'], True)
         self.plot.add_shaded_region.assert_called_once_with(
-            0., 4., batch_colour(1), True)
+            0., 4., default_colour(1), True)
         self.plot.add_rect.assert_not_called()
         self.plot.add_band.assert_not_called()
 
@@ -48,8 +48,8 @@ class AddFilterShadingTest(TestHelper):
         self.presenter.add_filter_shading(2, [1, 3], [2, 4], [],
                                           ['Temp'], False)
         self.assertEqual(self.plot.add_shaded_region.call_args_list,
-                         [mock.call(1, 2, batch_colour(2), False),
-                          mock.call(3, 4, batch_colour(2), False)])
+                         [mock.call(1, 2, default_colour(2), False),
+                          mock.call(3, 4, default_colour(2), False)])
         self.plot.add_rect.assert_not_called()
 
     def test_log(self):
@@ -58,10 +58,10 @@ class AddFilterShadingTest(TestHelper):
         self.plot.add_shaded_region.assert_not_called()
         self.plot.add_band.assert_not_called()
         self.plot.add_rect.assert_called_once_with(
-            1, 0.6, 2, 1., '', batch_colour(0), True)
+            1, 0.6, 2, 1., '', default_colour(0), True)
         self.assertEqual(self.plot.add_hline.call_args_list,
-                         [mock.call(0.6, row=1, colour=batch_colour(0)),
-                          mock.call(1., row=1, colour=batch_colour(0))])
+                         [mock.call(0.6, row=1, colour=default_colour(0)),
+                          mock.call(1., row=1, colour=default_colour(0))])
 
     def test_log_on_second_subplot(self):
         # the batch only filters on the second sample log,
@@ -69,13 +69,13 @@ class AddFilterShadingTest(TestHelper):
         self.presenter.add_filter_shading(1, [1], [2], [B_ROW],
                                           ['Temp', 'B'], False)
         self.assertEqual(self.plot.add_rect.call_args_list,
-                         [mock.call(1, 0, 2, 1, '', batch_colour(1),
+                         [mock.call(1, 0, 2, 1, '', default_colour(1),
                                     False, domain=True),
-                          mock.call(1, 0.6, 2, 1., '2', batch_colour(1),
+                          mock.call(1, 0.6, 2, 1., '2', default_colour(1),
                                     False)])
         self.assertEqual(self.plot.add_hline.call_args_list,
-                         [mock.call(0.6, row=2, colour=batch_colour(1)),
-                          mock.call(1., row=2, colour=batch_colour(1))])
+                         [mock.call(0.6, row=2, colour=default_colour(1)),
+                          mock.call(1., row=2, colour=default_colour(1))])
 
 
 if __name__ == '__main__':

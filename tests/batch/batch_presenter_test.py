@@ -1,15 +1,15 @@
 import unittest
 from unittest import mock
 
+from dash import no_update
 from MNeuEventLib import BatchData
 
 from MNeuEventGUI.batch.presenter import (
     BATCH_COLOURS,
     INITIAL_BATCHES,
     BatchPresenter,
-    batch_colour,
     batch_file_names,
-    batch_label,
+    default_colour,
 )
 from MNeuEventGUI.batch.wizard.model import Sweep, SweepTypes
 from MNeuEventGUI.batch.wizard.presenter import TIME_AXIS
@@ -49,16 +49,19 @@ class BatchUtilsTest(unittest.TestCase):
     def test_initial_batches(self):
         self.assertEqual(INITIAL_BATCHES, 1)
 
-    def test_batch_label(self):
-        self.assertEqual(batch_label(2), 'Batch 2')
-
     def test_batch_colours_unique(self):
-        colours = [batch_colour(k) for k in range(len(BATCH_COLOURS))]
+        colours = [default_colour(k) for k in range(len(BATCH_COLOURS))]
         self.assertEqual(len(set(colours)), len(BATCH_COLOURS))
 
     def test_batch_colours_reused(self):
         # there can be more batches than colours
-        self.assertEqual(batch_colour(len(BATCH_COLOURS)), batch_colour(0))
+        self.assertEqual(default_colour(len(BATCH_COLOURS)),
+                         default_colour(0))
+
+    def test_batch_colours_lower_case(self):
+        # so they can be compared with the colour picker's
+        self.assertEqual(BATCH_COLOURS,
+                         [colour.lower() for colour in BATCH_COLOURS])
 
 
 class BatchPresenterTest(TestHelper):
@@ -79,13 +82,52 @@ class BatchPresenterTest(TestHelper):
 
     def test_batch_options(self):
         self.assertEqual(batch_searches(self.presenter.batch_options()),
-                         [(0, 'Batch 0'), (1, 'Batch 1'), (2, 'Batch 2')])
+                         [(0, 'Subrun 0'), (1, 'Subrun 1'), (2, 'Subrun 2')])
 
     def test_batch_options_marked_with_colour(self):
         self.assertEqual(
             [option_colour(option)
              for option in self.presenter.batch_options()],
-            [batch_colour(index) for index in range(NUM_BATCHES)])
+            [default_colour(index) for index in range(NUM_BATCHES)])
+
+    def test_set_data_names_batches(self):
+        # the names are kept in the data
+        self.assertEqual(self.data.labels,
+                         ['Subrun 0', 'Subrun 1', 'Subrun 2'])
+
+    def test_set_data_keeps_labels(self):
+        data = BatchData(FILE, 64, 2)
+        data.set_label(0, 'named')
+        self.presenter.set_data(data)
+        self.assertEqual(data.labels, ['named', 'Subrun 1'])
+        self.assertEqual(self.presenter.colour(0), default_colour(0))
+        self.assertEqual(self.presenter.colour(1), default_colour(1))
+
+    def test_set_data_skips_taken_names(self):
+        data = BatchData(FILE, 64, 2)
+        data.set_label(1, 'subrun 0')
+        self.presenter.set_data(data)
+        # names are compared ignoring case
+        self.assertEqual(data.labels, ['Subrun 1', 'subrun 0'])
+
+    def test_set_data_new_colours(self):
+        self.presenter.save_edit(1, 0, 0, 'Subrun 0', '#000000')
+        self.presenter.set_data(BatchData(FILE, 64, 1))
+        self.assertEqual(self.presenter.colour(0), default_colour(0))
+
+    def test_edited_changes(self):
+        self.assertNotEqual(self.presenter.edited(),
+                            self.presenter.edited())
+
+    def test_options_without_data(self):
+        # the dropdown clears a value that has no option, so
+        # there are default options until there is data
+        presenter = BatchPresenter(FilterPresenter(2), 2)
+        options = presenter.batch_options()
+        self.assertEqual(batch_searches(options),
+                         [(0, 'Subrun 0'), (1, 'Subrun 1')])
+        self.assertEqual([option_colour(option) for option in options],
+                         [default_colour(0), default_colour(1)])
 
     def test_batch_controls(self):
         (options, prev_disabled, next_disabled,
@@ -134,6 +176,20 @@ class BatchPresenterTest(TestHelper):
         # and shown
         self.assertEqual(len(self.filters.load_batch_values(3)[0]), 1)
 
+    def test_add_batch_name_and_colour(self):
+        self.presenter.add_batch(1)
+        self.assertEqual(self.presenter.label(3), 'Subrun 3')
+        self.assertEqual(self.presenter.colour(3), default_colour(3))
+
+    def test_add_batch_after_remove_new_name(self):
+        # names are not reused, so the new batch is not
+        # confused with the removed one
+        self.presenter.remove_batch(1, 2)
+        self.presenter.add_batch(1)
+        self.assertEqual(self.data.labels,
+                         ['Subrun 0', 'Subrun 1', 'Subrun 3'])
+        self.assertEqual(self.presenter.colour(2), default_colour(3))
+
     def test_add_batch_no_data(self):
         presenter = BatchPresenter(FilterPresenter())
         self.assertEqual(presenter.add_batch(), (1, 2))
@@ -169,10 +225,104 @@ class BatchPresenterTest(TestHelper):
         presenter = BatchPresenter(FilterPresenter(2), 2)
         self.assertEqual(presenter.remove_batch(1, 0), (0, 1))
 
-    def test_remove_renumbers_options(self):
+    def test_remove_keeps_names_and_colours(self):
         self.presenter.remove_batch(None, 0)
         self.assertEqual(batch_searches(self.presenter.batch_options()),
-                         [(0, 'Batch 0'), (1, 'Batch 1')])
+                         [(0, 'Subrun 1'), (1, 'Subrun 2')])
+        self.assertEqual(
+            [option_colour(option)
+             for option in self.presenter.batch_options()],
+            [default_colour(1), default_colour(2)])
+
+
+class BatchEditTest(TestHelper):
+    """
+    Tests for renaming and recolouring a batch.
+    """
+
+    def setUp(self):
+        self.data = BatchData(FILE, 64, NUM_BATCHES)
+        self.filters = FilterPresenter(NUM_BATCHES)
+        self.filters.set_data(self.data)
+        self.presenter = BatchPresenter(self.filters, NUM_BATCHES)
+        self.presenter.set_data(self.data)
+
+    def test_open_editor(self):
+        self.assertEqual(self.presenter.open_editor(1, 1),
+                         (True, 'Subrun 1', default_colour(1), ''))
+
+    def test_open_editor_no_data(self):
+        with self.assertRaises(GUIError):
+            BatchPresenter(FilterPresenter()).open_editor(1, 0)
+
+    def test_save_edit(self):
+        is_open, error, edited = self.presenter.save_edit(
+            1, 0, 1, '  new name ', '#123456')
+        self.assertFalse(is_open)
+        self.assertEqual(error, '')
+        self.assertIsNot(edited, no_update)
+        # the name is in the data, without the spaces
+        self.assertEqual(self.data.labels,
+                         ['Subrun 0', 'new name', 'Subrun 2'])
+        self.assertEqual(self.presenter.colour(1), '#123456')
+        self.assertEqual(batch_searches(self.presenter.batch_options()),
+                         [(0, 'Subrun 0'), (1, 'new name'), (2, 'Subrun 2')])
+
+    def test_save_edit_colour_only(self):
+        _, _, edited = self.presenter.save_edit(1, 0, 1, 'Subrun 1',
+                                                '#123456')
+        self.assertIsNot(edited, no_update)
+        self.assertEqual(self.presenter.colour(1), '#123456')
+
+    def test_save_edit_unchanged(self):
+        self.assertEqual(
+            self.presenter.save_edit(1, 0, 1, 'Subrun 1', default_colour(1)),
+            (False, '', no_update))
+
+    def test_save_edit_empty(self):
+        is_open, error, edited = self.presenter.save_edit(
+            1, 0, 1, '   ', default_colour(1))
+        self.assertTrue(is_open)
+        self.assertTrue(error)
+        self.assertIs(edited, no_update)
+        self.assertEqual(self.presenter.label(1), 'Subrun 1')
+
+    def test_save_edit_taken(self):
+        # names are compared ignoring case
+        is_open, error, edited = self.presenter.save_edit(
+            1, 0, 1, 'subrun 2', default_colour(1))
+        self.assertTrue(is_open)
+        self.assertIn('subrun 2', error)
+        self.assertIs(edited, no_update)
+        self.assertEqual(self.presenter.label(1), 'Subrun 1')
+
+    def test_save_edit_change_case(self):
+        # a batch can be renamed to a different case of its own name
+        self.presenter.save_edit(1, 0, 1, 'BATCH 1', default_colour(1))
+        self.assertEqual(self.presenter.label(1), 'BATCH 1')
+
+    def test_save_edit_reserved(self):
+        # the data does not allow a batch to be called 'all'
+        is_open, error, edited = self.presenter.save_edit(
+            1, 0, 1, 'all', default_colour(1))
+        self.assertTrue(is_open)
+        self.assertTrue(error)
+        self.assertIs(edited, no_update)
+        self.assertEqual(self.presenter.label(1), 'Subrun 1')
+        self.assertEqual(self.presenter.colour(1), default_colour(1))
+
+    def test_renamed_batch_keeps_colour_when_moved(self):
+        self.presenter.save_edit(1, 0, 2, 'renamed', '#123456')
+        self.presenter.remove_batch(1, 0)
+        self.assertEqual(self.presenter.label(1), 'renamed')
+        self.assertEqual(self.presenter.colour(1), '#123456')
+
+    def test_swatch_styles(self):
+        styles = self.presenter.swatch_styles(BATCH_COLOURS[1])
+        self.assertEqual(len(styles), len(BATCH_COLOURS))
+        marked = [index for index, style in enumerate(styles)
+                  if style['boxShadow'].endswith('black')]
+        self.assertEqual(marked, [1])
 
 
 
@@ -263,12 +413,17 @@ class BatchSweepsTest(TestHelper):
         with self.assertRaises(GUIError):
             self.presenter.set_sweeps(1, 'match', 0)
 
-    def test_labels(self):
-        self.data.set_label(1, 'named')
-        self.assertEqual(self.presenter.labels(),
-                         ['Batch 0', 'named', 'Batch 2'])
-        self.assertEqual(batch_searches(self.presenter.batch_options()),
-                         [(0, 'Batch 0'), (1, 'named'), (2, 'Batch 2')])
+    def test_set_sweeps_names(self):
+        # the wizard's labels are the batches' names
+        self.replace.side_effect = self.presenter.set_data
+        self.set_sweeps()
+        names = self.presenter.labels()
+        self.assertEqual(len(names), 6)
+        self.assertEqual(names[0], 't [1–2] × Temp: temps [35–36.3]')
+        self.assertEqual(
+            [option_colour(option)
+             for option in self.presenter.batch_options()],
+            [default_colour(index) for index in range(6)])
 
     def test_clear_resets_wizard(self):
         self.presenter.clear()

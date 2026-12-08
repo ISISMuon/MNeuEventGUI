@@ -205,7 +205,15 @@ class SweepWizardPresenterTest(TestHelper):
         data = BatchData(FILE, 64, 2)
         data.add_time_filter('all', 'same', 1., 2.)
         self.presenter.label_batches(data)
-        self.assertEqual(data.labels, ['same [1–2]', 'same [1–2] (Batch 1)'])
+        self.assertEqual(data.labels, ['same [1–2]', 'same [1–2] (Subrun 1)'])
+
+    def test_label_batches_no_description(self):
+        # a batch with no filters is left for the
+        # BatchPresenter to give a default name
+        data = BatchData(FILE, 64, 2)
+        data.add_time_filter(1, 'only', 1., 2.)
+        self.presenter.label_batches(data)
+        self.assertEqual(data.labels, [None, 'only [1–2]'])
 
     # -------------------------------------------------------- the view
 

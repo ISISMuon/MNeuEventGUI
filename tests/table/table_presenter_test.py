@@ -32,6 +32,8 @@ class TablePresenterTest(TestHelper):
         self.presenter = TablePresenter('table_test',
                                         cols,
                                         NAME)
+        # errors name the batch, from its label in the data
+        self.presenter.data = mock.Mock(labels=['Subrun 0'])
 
     def assert_data(self, result, name, value):
         self.assertEqual(result, make_row(name, value))
@@ -88,7 +90,7 @@ class TablePresenterTest(TestHelper):
             self.presenter.validate(row, data, 0)
 
         self.assertEqual(str(context.exception),
-                         'Batch 0: Repeated name default_1')
+                         'Subrun 0: Repeated name default_1')
 
         # the corrected data is carried on the error, so the
         # error handler can put it back into the table
@@ -104,6 +106,8 @@ class TablePresenterTest(TestHelper):
         cols = TableColumns([TableGroup([TextColumn(NAME, 'name')])],
                             False)
         presenter = TablePresenter('table_test', cols, NAME)
+        presenter.data = mock.Mock(labels=['Subrun 0', 'Subrun 1',
+                                           'Subrun 2'])
         row = [{'rowIndex': 1, 'rowId': '1',
                 'data': make_row('default_1', 42),
                 'oldValue': 'default_2',
@@ -116,7 +120,7 @@ class TablePresenterTest(TestHelper):
         with self.assertRaises(GUIError) as context:
             presenter.validate(row, data, 2)
         self.assertEqual(str(context.exception),
-                         'Batch 2: Repeated name default_1')
+                         'Subrun 2: Repeated name default_1')
         self.assertIn(presenter.ID, context.exception.revert)
 
     def test_component_id(self):

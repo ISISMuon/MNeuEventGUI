@@ -43,6 +43,9 @@ class TimePresenterBatchTest(TestHelper):
     def setUp(self, view):
         self.presenter = TimePresenter()
         self.data = BatchData(FILE, 64, 2)
+        # the GUI names every batch (see BatchPresenter)
+        for index in range(2):
+            self.data.set_label(index, f'Subrun {index}')
         self.presenter.set_data(self.data)
         self.presenter.set_time_range(0, 1000)
 
@@ -97,7 +100,7 @@ class TimePresenterBatchTest(TestHelper):
         change, data = get_validation_data_start(1200)
         with self.assertRaises(GUIError) as context:
             self.presenter.validate(change, data, 1)
-        self.assertTrue(str(context.exception).startswith('Batch 1: '))
+        self.assertTrue(str(context.exception).startswith('Subrun 1: '))
         self.assertIn(TIME_TABLE, context.exception.revert)
 
 

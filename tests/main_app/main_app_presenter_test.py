@@ -201,6 +201,10 @@ class MainAppPresenterTest(TestHelper):
         self.assert_headers(result)
         self.assertEqual(result[11], 'amps')
         self.assertEqual(result[12], NO_EVENTS)
+        # the new data's batch names are shown
+        self.assertIsNot(result[13], no_update)
+        self.assertEqual(app.control.data.labels,
+                         [f'Subrun {index}' for index in range(NUM_BATCHES)])
 
         self.assertMockOnce(app.plot, [])
 
@@ -220,8 +224,10 @@ class MainAppPresenterTest(TestHelper):
         # the other batches are unchanged
         result = app.load_nxs(FILE, DEBUG, 0)
         self.assert_settings(result, DEFAULT_SETTINGS)
-        # the data has not changed, so neither has the number of events
+        # the data has not changed, so neither has the number of
+        # events or the batch names
         self.assertEqual(result[12], no_update)
+        self.assertEqual(result[13], no_update)
 
     def test_load_nxs_resets_settings_for_new_file(self):
         app = MainAppPresenter(dummy_open, NUM_BATCHES)
