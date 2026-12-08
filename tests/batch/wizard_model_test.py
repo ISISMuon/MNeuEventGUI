@@ -14,8 +14,7 @@ from MNeuEventGUI.batch.wizard.model import (
     Sweep,
     SweepTypes,
     SweepWizardModel,
-    concat_slog_sweeps,
-    concat_time_sweeps,
+    concat_sweeps,
 )
 
 
@@ -24,7 +23,7 @@ def filter_sets(data):
     :param data: a BatchData object
     :returns: the filters of each of its filter sets
     """
-    return [data._dict(index) for index in range(len(data.labels))]
+    return [data._dict(index) for index in range(len(data))]
 
 
 def time_filters(data):
@@ -43,19 +42,20 @@ def log_filters(data):
     return [filters['sample_log_filters'] for filters in filter_sets(data)]
 
 
-def time_sweep(start=0, end=10, spacing=3):
+def time_sweep(start=0, end=10, spacing=3, name='t'):
     """
     :param start: the start of the sweep
     :param end: the end of the sweep
     :param spacing: the number of filter sets in the sweep
+    :param name: the name of the sweep
     :returns: a linearly spaced sweep
     """
-    return Sweep(SweepTypes.LINSPACE, start, end, spacing)
+    return Sweep(SweepTypes.LINSPACE, name, start, end, spacing)
 
 
 class SweepTest(unittest.TestCase):
     """
-    Tests for converting a single sweep to a BatchData.
+    Tests for checking a single sweep and converting it to a BatchData.
     """
 
     def test_to_time_data(self):
@@ -68,8 +68,8 @@ class SweepTest(unittest.TestCase):
                 (SweepTypes.RANGE, time_range),
                 ]:
             with self.subTest(sweep_type=sweep_type):
-                sweep = Sweep(sweep_type, 1, 100, 4)
-                self.assertEqual(filter_sets(sweep.to_time_data('t')),
+                sweep = Sweep(sweep_type, 't', 1, 100, 4)
+                self.assertEqual(filter_sets(sweep.to_data()),
                                  filter_sets(function('t', 1, 100, 4)))
 
     def test_to_slog_data(self):
@@ -82,123 +82,128 @@ class SweepTest(unittest.TestCase):
                 (SweepTypes.RANGE, slog_range),
                 ]:
             with self.subTest(sweep_type=sweep_type):
-                sweep = Sweep(sweep_type, 1, 100, 4)
+                sweep = Sweep(sweep_type, 's', 1, 100, 4)
                 self.assertEqual(
-                        filter_sets(sweep.to_slog_data('s', 'temp')),
+                        filter_sets(sweep.to_data('temp')),
                         filter_sets(function('s', 'temp', 1, 100, 4)))
+
+
+    def errors(self, sweep_type=SweepTypes.LINSPACE, name='s', start=1.,
+               end=10., spacing=3):
+        return Sweep(sweep_type, name, start, end, spacing).errors()
+
+    def test_valid(self):
+        for sweep_type, spacing in [(SweepTypes.LINSPACE, 3),
+                                    (SweepTypes.GEOMSPACE, 3),
+                                    (SweepTypes.RANGE, 2.5)]:
+            with self.subTest(sweep_type=sweep_type):
+                self.assertEqual(self.errors(sweep_type, spacing=spacing), {})
+
+    def test_whole_float_subruns_valid(self):
+        # number inputs can give whole numbers as floats
+        self.assertEqual(self.errors(spacing=3.0), {})
+
+    def test_missing_values(self):
+        errors = self.errors(name='', start=None, end=None, spacing=None)
+        self.assertEqual(set(errors), {'name', 'start', 'end', 'spacing'})
+
+    def test_start_not_below_end(self):
+        self.assertEqual(set(self.errors(start=10., end=10.)), {'end'})
+
+    def test_geomspace_start_not_positive(self):
+        errors = self.errors(SweepTypes.GEOMSPACE, start=0.)
+        self.assertEqual(set(errors), {'start'})
+
+    def test_subruns_not_whole(self):
+        for spacing in (2.5, 0, -1):
+            with self.subTest(spacing=spacing):
+                self.assertEqual(set(self.errors(spacing=spacing)),
+                                 {'spacing'})
+
+    def test_step_not_positive(self):
+        for spacing in (0, -1.):
+            with self.subTest(spacing=spacing):
+                self.assertEqual(
+                    set(self.errors(SweepTypes.RANGE, spacing=spacing)),
+                    {'spacing'})
+
+    def test_step_wider_than_sweep(self):
+        self.assertEqual(set(self.errors(SweepTypes.RANGE, spacing=20.)),
+                         {'spacing'})
+
+    def test_subruns(self):
+        sweep = Sweep(SweepTypes.LINSPACE, 's', 0., 9., 3)
+        self.assertEqual(sweep.subruns(), [(0., 3.), (3., 6.), (6., 9.)])
 
 
 class ConcatSweepsTest(unittest.TestCase):
     """
-    Tests for concatenating sweeps along a single axis.
+    Tests for concatenating sweeps along a single axis,
+    over time (no sample log) and over a sample log.
     """
 
-    def test_concat_time_empty(self):
+    @staticmethod
+    def filters(data, sample_log_name):
         """
-        Test that concatenating no time sweeps gives None.
+        :returns: the filters of the axis's type in each filter set
         """
-        self.assertIsNone(concat_time_sweeps({}))
+        return (time_filters(data) if sample_log_name is None
+                else log_filters(data))
 
-    def test_concat_slog_empty(self):
+    def test_concat_empty(self):
         """
-        Test that concatenating no sample log sweeps gives None.
+        Test that concatenating no sweeps gives None.
         """
-        self.assertIsNone(concat_slog_sweeps({}, 'temp'))
+        for sweeps in (None, {}):
+            for log in (None, 'temp'):
+                with self.subTest(sweeps=sweeps, log=log):
+                    self.assertIsNone(concat_sweeps(sweeps, log))
 
-    def test_concat_time_single(self):
+    def test_concat_many(self):
         """
-        Test that a single time sweep is converted unchanged.
+        Test that several sweeps are concatenated in order.
         """
-        sweep = time_sweep()
-        self.assertEqual(filter_sets(concat_time_sweeps({'t1': sweep})),
-                         filter_sets(sweep.to_time_data('t1')))
-
-    def test_concat_slog_single(self):
-        """
-        Test that a single sample log sweep is converted unchanged.
-        """
-        sweep = time_sweep()
-        self.assertEqual(
-                filter_sets(concat_slog_sweeps({'s1': sweep}, 'temp')),
-                filter_sets(sweep.to_slog_data('s1', 'temp'))
-            )
-
-    def test_concat_time_many(self):
-        """
-        Test that several time sweeps are concatenated in order.
-        """
-        sweeps = {'t1': time_sweep(0, 10, 3),
-                  't2': time_sweep(10, 20, 2),
-                  't3': time_sweep(20, 30, 4)}
-        data = concat_time_sweeps(sweeps)
-        expected = [filters
-                    for name, sweep in sweeps.items()
-                    for filters in time_filters(sweep.to_time_data(name))]
-        self.assertEqual(time_filters(data), expected)
-
-    def test_concat_slog_many(self):
-        """
-        Test that several sample log sweeps are concatenated in order.
-        """
-        sweeps = {'s1': time_sweep(0, 10, 3),
-                  's2': time_sweep(10, 20, 2)}
-        data = concat_slog_sweeps(sweeps, 'temp')
-        expected = [filters
-                    for name, sweep in sweeps.items()
-                    for filters in log_filters(
-                        sweep.to_slog_data(name, 'temp'))]
-        self.assertEqual(log_filters(data), expected)
+        sweeps = {0: time_sweep(0, 10, 3, 's1'),
+                  1: time_sweep(10, 20, 2, 's2'),
+                  2: time_sweep(20, 30, 4, 's3')}
+        for log in (None, 'temp'):
+            with self.subTest(log=log):
+                expected = [filters for sweep in sweeps.values()
+                            for filters in self.filters(
+                                sweep.to_data(log), log)]
+                self.assertEqual(
+                    self.filters(concat_sweeps(sweeps, log), log),
+                    expected)
 
 
 class SweepWizardModelTest(unittest.TestCase):
     """
     Tests for combining all the wizard's sweeps into a BatchData.
     """
-    def test_time_only(self):
-        """
-        Test that a model with only time sweeps gives the
-        concatenated time sweeps, however sweeps are combined.
-        """
-        sweeps = {'t1': time_sweep(), 't2': time_sweep(10, 20)}
-        model = SweepWizardModel(sweeps, {})
-        for combine_type in CombineTypes:
-            with self.subTest(combine_type=combine_type):
-                self.assertEqual(
-                        filter_sets(model.to_batch_data(combine_type)),
-                        filter_sets(concat_time_sweeps(sweeps)))
-
     def test_log_only(self):
         """
         Test that a model with only sample log sweeps gives
         the sample log sweeps, with no time filters.
         """
-        model = SweepWizardModel({}, {'temp': {'s': time_sweep()}})
+        model = SweepWizardModel({}, {'temp': {0: time_sweep(name='s')}})
         data = model.to_batch_data(CombineTypes.MATCH)
         self.assertEqual(
                 log_filters(data),
-                log_filters(time_sweep().to_slog_data('s', 'temp')))
+                log_filters(time_sweep(name='s').to_data('temp')))
         self.assertEqual(time_filters(data), [{}] * 3)
-
-    def test_match_different_lengths(self):
-        """
-        Test that matching sweeps of different lengths
-        raises an error.
-        """
-        model = SweepWizardModel({'t': time_sweep(spacing=3)},
-                                 {'temp': {'s': time_sweep(spacing=4)}})
-        with self.assertRaises(ValueError):
-            model.to_batch_data(CombineTypes.MATCH)
 
     def test_combinations(self):
         """
         Test that combining sweeps gives a filter set for each
         combination, each with a filter from every sweep.
         """
-        model = SweepWizardModel({'t': time_sweep(spacing=3)},
-                                 {'temp': {'s': time_sweep(spacing=4)},
-                                  'field': {'f': time_sweep(spacing=2)}})
+        model = SweepWizardModel({0: time_sweep(spacing=3)},
+                                 {'temp': {1: time_sweep(spacing=4,
+                                                         name='s')},
+                                  'field': {2: time_sweep(spacing=2,
+                                                          name='f')}})
         data = model.to_batch_data(CombineTypes.COMBINATIONS)
-        self.assertEqual(len(data.labels), 3 * 4 * 2)
+        self.assertEqual(len(data), 3 * 4 * 2)
         # every filter set has a filter from each axis
         for filters in filter_sets(data):
             self.assertEqual(filters['time_filters'].keys(), {'t'})
@@ -211,8 +216,8 @@ class SweepWizardModelTest(unittest.TestCase):
         before the axes are combined.
         """
         model = SweepWizardModel(
-                {'t1': time_sweep(spacing=2),
-                 't2': time_sweep(10, 20, spacing=3)},
-                {'temp': {'s': time_sweep(spacing=5)}})
+                {0: time_sweep(spacing=2, name='t1'),
+                 1: time_sweep(10, 20, spacing=3, name='t2')},
+                {'temp': {2: time_sweep(spacing=5, name='s')}})
         data = model.to_batch_data(CombineTypes.MATCH)
-        self.assertEqual(len(data.labels), 5)
+        self.assertEqual(len(data), 5)

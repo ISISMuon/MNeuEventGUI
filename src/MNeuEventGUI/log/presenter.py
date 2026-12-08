@@ -32,7 +32,8 @@ class LogPresenter(TablePresenter):
 
         # the pop up for choosing a sample log (any sample
         # log can be chosen, even if it is already filtered on)
-        self.selector = SampleLogSelectorPresenter(LOG_TABLE + '-selector')
+        self.selector = SampleLogSelectorPresenter(LOG_TABLE + '-selector',
+                                                   lambda: self.data)
         # a handle to the data object
         self.data = None
         # the name of the filter whose sample log is being
@@ -100,22 +101,6 @@ class LogPresenter(TablePresenter):
         :returns: the log table view
         """
         return LogView(self)
-
-    @property
-    def data(self):
-        """
-        :returns: the data object
-        """
-        return self._data
-
-    @data.setter
-    def data(self, data):
-        """
-        Sets the data object, for the table and the pop up.
-        :param data: the data object
-        """
-        self._data = data
-        self.selector.set_data(data)
 
     def set_data(self, data):
         """
