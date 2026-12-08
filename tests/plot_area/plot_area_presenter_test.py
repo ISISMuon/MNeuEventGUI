@@ -108,6 +108,22 @@ class PlotAreaPresenterTest(TestHelper):
         self.check_shapes([],
                           [[0.2, 0.5, .3, .6, 'x1']])
 
+    def test_shapes_added_once(self):
+        # shapes are kept until the figure is asked for,
+        # then added to it all at once
+        self.presenter.add_rect(0.2, .3, .5, .6, axis='')
+        self.presenter.add_hline(1.2)
+        self.assertEqual(len(self.presenter.fig.layout.shapes), 3)
+        # asking again does not add them again
+        self.assertEqual(len(self.presenter.fig.layout.shapes), 3)
+        self.presenter.add_vline(1.)
+        self.assertEqual(len(self.presenter.fig.layout.shapes), 5)
+
+    def test_new_figure_forgets_shapes(self):
+        self.presenter.add_hline(1.2)
+        self.presenter.plot(['test'], [[0, 2]], [[4, 5]])
+        self.assertEqual(self.presenter.fig.layout.shapes, ())
+
     def test_reset_plot_range(self):
         self.assertEqual(self.presenter._min,
                          0.0)
