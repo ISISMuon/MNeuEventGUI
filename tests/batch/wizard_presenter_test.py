@@ -219,7 +219,7 @@ class SweepWizardPresenterTest(TestHelper):
         self.assertEqual(len(rows), 2)
         self.assertTrue(add_time_disabled)
         self.assertTrue(combine_hidden)
-        self.assertEqual(total, '')
+        self.assertEqual(total, 'Number of subruns: Not calculated')
 
     def test_buttons_disabled(self):
         self.assertEqual(self.presenter.buttons_disabled(1, False),
@@ -287,7 +287,8 @@ class SweepWizardPresenterTest(TestHelper):
 
     def test_calculate(self):
         self.add_sweep()
-        self.assertEqual(self.presenter.calculate(1, 'match'), '5 batches')
+        self.assertEqual(self.presenter.calculate(1, 'match'),
+                         'Number of subruns: 5')
 
     def test_request_set_no_filters(self):
         self.add_sweep()

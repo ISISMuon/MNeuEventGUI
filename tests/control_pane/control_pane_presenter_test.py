@@ -237,7 +237,9 @@ class ControlPanePresenterTest(TestHelper):
     def test_set_data(self):
         reset = mock.Mock()
         self.presenter._plot.reset_plot_range = reset
-        data = mock.Mock()
+        # the batch presenter needs the number of batches
+        data = mock.MagicMock()
+        data.__len__.return_value = 3
         data.dataset.get_frame_times = mock.Mock(
             return_value=np.array([0.1, 3, 6, 11]))
 
@@ -246,6 +248,8 @@ class ControlPanePresenterTest(TestHelper):
         self.assertEqual(reset.call_count, 1)
         self.assertEqual(self.presenter._data, data)
         self.assertEqual(self.presenter._filters._data, data)
+        self.assertEqual(self.presenter._batch._data, data)
+        self.assertEqual(self.presenter._batch.num_batches, 3)
 
     def test_headers(self):
         # just check the number of header groups

@@ -48,6 +48,10 @@ PLOT = 'plot'
 SWEEP_NAMES = {SweepTypes.LINSPACE: 'Linear spacing',
                SweepTypes.GEOMSPACE: 'Logarithmic spacing',
                SweepTypes.RANGE: 'Fixed step size'}
+# the text for the total number of subruns
+TOTAL_TEXT = 'Number of subruns: {}'
+NOT_CALCULATED = TOTAL_TEXT.format('Not calculated')
+
 COMBINE_NAMES = {CombineTypes.MATCH: 'Paired in order',
                  CombineTypes.COMBINATIONS: 'Every combination'}
 
@@ -114,7 +118,8 @@ class SweepWizardView(ViewTemplate):
                 dbc.Button('Calculate', id=_id(CALCULATE), n_clicks=0,
                            color='secondary', size='sm',
                            class_name='me-2', disabled=True),
-                html.Span(id=_id(TOTAL), className='small'),
+                html.Span(NOT_CALCULATED, id=_id(TOTAL),
+                          className='small'),
                 ], className='d-flex align-items-center mb-4'),
             dbc.Button('Set sweeps', id=_id(SET), n_clicks=0,
                        color='success', disabled=True),
@@ -393,7 +398,7 @@ class SweepWizardView(ViewTemplate):
         # a new way of combining the sweeps makes the total out of date
         callback(Output(_id(TOTAL), 'children', allow_duplicate=True),
                  Input(_id(COMBINE), 'value'),
-                 prevent_initial_call=True)(lambda value: '')
+                 prevent_initial_call=True)(lambda value: NOT_CALCULATED)
 
         callback([Output(_id(CONFIRM), 'displayed'),
                   Output(_id(APPLY), 'data', allow_duplicate=True)],
