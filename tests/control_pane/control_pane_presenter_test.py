@@ -244,8 +244,8 @@ class ControlPanePresenterTest(TestHelper):
         self.data.add_time_filter(0, 'time_Filter', 1., 4.)
 
         self.presenter.make_plot(time_data,
-                                 self.log_table,
-                                 'Exclude',
+                                 [],
+                                 False,
                                  0)
 
         self.assertMockOnce(self.presenter.add_time_filter_lines,
@@ -267,12 +267,14 @@ class ControlPanePresenterTest(TestHelper):
                         '_get_filter_times',
                         return_value=([], [])):
             self.presenter.make_plot(time_data,
-                                     self.log_table,
-                                     'Exclude',
+                                     [],
+                                     False,
                                      0)
 
-        # no data is kept, so there is nothing to shade
-        self.presenter.add_filter_shading.assert_not_called()
+        # batch 0 keeps no data, so it has nothing to shade
+        # (the unfiltered batches keep everything)
+        self.assertEqual([call[0] for call in self.shading_calls()],
+                         [1, 2])
         self.assertMockOnce(self.presenter.add_time_filter_lines,
                             [time_data])
 
