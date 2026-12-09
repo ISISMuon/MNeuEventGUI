@@ -4,7 +4,7 @@
 
 # MNeuEventGUI
 
-MNeuEventLib is an event data filtering library for ISIS Neutron and Muon Source.
+MNeuEventGUI is an event data filtering library for ISIS Neutron and Muon Source.
 
 It is a GUI frontend for [MNeuEventLib](https://github.com/ISISMuon/MNeuEventLib).
 
