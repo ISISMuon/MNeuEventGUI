@@ -153,7 +153,22 @@ class ControlPanePresenter(PresenterTemplate):
                                         log_data[batch], names,
                                         batch == active)
 
+        # the lines are added last, so they are on top of any shading
+        self.add_time_filter_lines(time_data)
+
         return self._plot.fig
+
+    def add_time_filter_lines(self, time_data):
+        """
+        This adds a pair of vertical lines for each
+        time filter, one at its start and one at its
+        end.
+        :param time_data: the data from the time filter table
+        """
+        for filter_details in time_data:
+            start, end = self._filters._time.get_range(filter_details)
+            self._plot.add_vline(start)
+            self._plot.add_vline(end)
 
     def add_filter_shading(self, batch, start, stop,
                            log_data, names, outline):
