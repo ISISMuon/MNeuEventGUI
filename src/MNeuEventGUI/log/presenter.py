@@ -356,24 +356,34 @@ class LogPresenter(TablePresenter):
         :returns: Updated table values
         """
         row = info[0]["rowIndex"]
+        col_changed = info[0]["colId"]
         row_name = data[row]["Name_" + self.ID]
 
         # contrary to the Dash docs, the new value is "value" not "newValue"
         new_data = info[0]["data"]
         new_name = new_data["Name_" + self.ID]
+        new_min = new_data["y0_" + self.ID]
+        new_max = new_data["yN_" + self.ID]
+
+        # clamp invalid values
+        # min must be strictly smaller than max so we subtract an epsilon
+        if (col_changed == "y0_" + self.ID) and new_min > new_max:
+            new_min = new_max - 1e-6
+        elif (col_changed == "yN_" + self.ID) and new_max < new_min:
+            new_max = new_min + 1e-6
 
         if new_name == row_name:
             self.data.edit_log_filter(batch, row_name,
                                       new_data["sample_" + self.ID],
-                                      new_data["y0_" + self.ID],
-                                      new_data["yN_" + self.ID])
+                                      new_min,
+                                      new_max)
         else:
             # filters cannot be renamed, so replace it
             self.data.remove_log_filter(batch, row_name)
             self.data.add_log_filter(batch, new_name,
                                      new_data["sample_" + self.ID],
-                                     new_data["y0_" + self.ID],
-                                     new_data["yN_" + self.ID])
+                                     new_min,
+                                     new_max)
 
         return self.load(self.batch_filters(batch))
 

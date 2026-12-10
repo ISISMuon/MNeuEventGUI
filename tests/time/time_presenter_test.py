@@ -187,6 +187,22 @@ class TimePresenterTest(TestHelper):
                                         'Start_time-table': 700,
                                         'End_time-table': 900}])
 
+    def test_edit_row_clamps_values(self):
+        # default_2 runs from 800 to 1000, so each new value is invalid
+        # and gets clamped to an epsilon beyond the other end
+        cases = [('Start_time-table', 1200, (1000 - 1e-6, 1000)),
+                 ('End_time-table', 600, (800, 800 + 1e-6))]
+        for col, new_value, (start, end) in cases:
+            with self.subTest(col=col):
+                table = self.add_filters()
+                info = self.edit_info(table, 'default_2', **{col: new_value})
+                result = self.presenter.edit_row(info, table, 0)
+
+                row = result[[r['Name_time-table']
+                              for r in result].index('default_2')]
+                self.assertAlmostEqual(row['Start_time-table'], start)
+                self.assertAlmostEqual(row['End_time-table'], end)
+
     def test_edit_row_rename(self):
         table = self.add_filters()
         info = self.edit_info(table, 'default_1',

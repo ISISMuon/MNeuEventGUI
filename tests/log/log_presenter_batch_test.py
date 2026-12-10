@@ -50,6 +50,7 @@ class LogPresenterBatchTest(TestHelper):
     def test_edit_row(self):
         table = self.add_filter()
         info = [{'rowIndex': 0,
+                 'colId': 'yN_log-table',
                  'data': {**table[0], 'yN_log-table': 0.8}}]
         self.presenter.edit_row(info, table, 1)
         log_filter = self.data._dict(1)['sample_log_filters']['mag_field']
@@ -60,6 +61,7 @@ class LogPresenterBatchTest(TestHelper):
     def test_edit_row_rename(self):
         table = self.add_filter()
         info = [{'rowIndex': 0,
+                 'colId': 'Name_log-table',
                  'data': {**table[0], 'Name_log-table': 'renamed'}}]
         self.presenter.edit_row(info, table, 1)
         self.assertEqual(list(self.data._dict(1)['sample_log_filters']),

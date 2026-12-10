@@ -210,28 +210,38 @@ class TimePresenter(TablePresenter):
     def edit_row(self, info, data, batch):
         """
         Edit a row in the table.
-        :param info: dict of information about deleted row
+        :param info: dict of information about edited row
         :param data: the table data (list of rows)
         :param batch: the index of the active batch
         :returns: Updated table values
         """
         row = info[0]["rowIndex"]
+        col_changed = info[0]["colId"]
         row_name = data[row]["Name_" + self.ID]
 
         # contrary to the Dash docs, the new value is "value" not "newValue"
         new_data = info[0]["data"]
         new_name = new_data["Name_" + self.ID]
+        new_start = new_data["Start_" + self.ID]
+        new_end = new_data["End_" + self.ID]
+
+        # clamp invalid values
+        # start must be strictly smaller than end so we subtract an epsilon
+        if (col_changed == "Start_" + self.ID) and new_start > new_end:
+            new_start = new_end - 1e-6
+        elif (col_changed == "End_" + self.ID) and new_end < new_start:
+            new_end = new_start + 1e-6
 
         if new_name == row_name:
             self.data.edit_time_filter(batch, row_name,
-                                       new_data["Start_" + self.ID],
-                                       new_data["End_" + self.ID])
+                                       new_start,
+                                       new_end)
         else:
             # filters cannot be renamed, so replace it
             self.data.remove_time_filter(batch, row_name)
             self.data.add_time_filter(batch, new_name,
-                                      new_data["Start_" + self.ID],
-                                      new_data["End_" + self.ID])
+                                      new_start,
+                                      new_end)
 
         return self.load(self.batch_filters(batch))
 
