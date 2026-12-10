@@ -167,6 +167,22 @@ class LogPresenterTest(TestHelper):
                         'mag_field', 'I', 'between',
                         I_MIN, I_MAX, 0.5, 0.8)
 
+    def test_edit_row_clamps_values(self):
+        # log_default_1 runs from 36. to 37., so each new value is invalid
+        # and gets clamped to an epsilon beyond the other end
+        cases = [('y0_log-table', 38., (37. - 1e-6, 37.)),
+                 ('yN_log-table', 35., (36., 36. + 1e-6))]
+        for col, new_value, (y0, yN) in cases:
+            with self.subTest(col=col):
+                table = self.add_filters()
+                info = self.edit_info(table, 'log_default_1',
+                                      **{col: new_value})
+                result = self.presenter.edit_row(info, table, 0)
+
+                row = result[row_index(result, 'log_default_1')]
+                self.assertAlmostEqual(row['y0_log-table'], y0)
+                self.assertAlmostEqual(row['yN_log-table'], yN)
+
     def test_edit_row_rename(self):
         table = self.add_filters()
         info = self.edit_info(table, 'log_default_1',

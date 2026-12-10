@@ -72,6 +72,7 @@ class TimePresenterBatchTest(TestHelper):
         self.data.add_time_filter(1, 'default_1', 200, 400)
         table = self.presenter.load(self.data._dict(1)['time_filters'])
         info = [{'rowIndex': 0,
+                 'colId': 'End_time-table',
                  'data': {**table[0], 'End_time-table': 500}}]
         self.presenter.edit_row(info, table, 1)
         self.assertEqual(self.data._dict(1)['time_filters']['default_1'],
@@ -82,6 +83,7 @@ class TimePresenterBatchTest(TestHelper):
         self.data.add_time_filter(1, 'default_1', 200, 400)
         table = self.presenter.load(self.data._dict(1)['time_filters'])
         info = [{'rowIndex': 0,
+                 'colId': 'Name_time-table',
                  'data': {**table[0], 'Name_time-table': 'renamed'}}]
         self.presenter.edit_row(info, table, 1)
         self.assertEqual(list(self.data._dict(1)['time_filters']),
