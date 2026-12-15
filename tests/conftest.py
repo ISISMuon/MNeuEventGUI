@@ -16,7 +16,7 @@ def handle_test_json_data():
     Create and remove the test data files used by tests.
     """
     # this happens at start of pytest session
-    load_filter.save_filters(0, FILTER)
+    load_filter.save_filters('all', FILTER)
 
 
     yield  # run tests
