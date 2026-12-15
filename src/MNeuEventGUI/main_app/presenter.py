@@ -71,15 +71,13 @@ class MainAppPresenter:
         print("debug mode " + tmp)
 
 
-    def save_data(self, name, active):
+    def save_data(self, name):
         """
         Saves either a muon histogram nexus file
-        for each batch, or a filter file for the
-        active batch, from the current muon
-        event data.
+        for each batch, or one filter file for
+        every batch.
         :param name: a string of the data type (json
         or nexus) and the name of the file to save to.
-        :param active: the index of the active batch
         :returns: the name of the saved file (for nexus, the
         names of the files for each batch, separated by commas)
         :raises GUIError: if the data cannot be saved
@@ -105,7 +103,7 @@ class MainAppPresenter:
                 else:
                     data.save('all', file, nexus_v3=False)
             elif dtype == 'j':
-                data.save_filters(active, file)
+                data.save_filters('all', file)
         except Exception as error:
             raise GUIError(f'The data could not be '
                            f'saved to {saved}.') from error

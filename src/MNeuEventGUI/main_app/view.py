@@ -146,10 +146,9 @@ class MainApp(Dash):
                  prevent_initial_call=True)(self.presenter.debug)
 
         # Saves the data (histograms for every batch, or the
-        # filter file for the active batch).
+        # filter file for every batch).
         callback(Output('save_exe_dummy', 'children'),
                  Input('save_btn_dummy', 'children'),
-                 State(ACTIVE, 'value'),
                  prevent_initial_call=True)(self.presenter.save_data)
 
         callback([Output('load_confirm', 'displayed'),
@@ -168,7 +167,7 @@ class MainApp(Dash):
                  State(FILE_NAME, 'children'),
                  prevent_initial_call=True)(self.presenter.open_nxs)
 
-        # open a json filter file (it is loaded into the active batch)
+        # open a json filter file (it holds every batch)
         callback(Output(FILTER_FILE, 'data'),
                  Input('load_filters', 'n_clicks'),
                  prevent_initial_call=True)(open_json)

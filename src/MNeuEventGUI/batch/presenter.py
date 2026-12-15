@@ -5,9 +5,12 @@ show the active batch, which is the value of the ACTIVE dropdown
 take State(ACTIVE, 'value') to know which batch to change. When the
 active batch changes, or a batch is added or removed (which changes
 NUM_BATCHES), the widgets are refilled from the data.
+Loading a filter file replaces every batch, so it also sets
+NUM_BATCHES.
 """
 import os
 
+from dash import no_update
 from plotly.colors import qualitative
 
 from MNeuEventGUI.batch.view import BatchView
@@ -175,3 +178,23 @@ class BatchPresenter(PresenterTemplate):
         self._filters.remove_batch(active)
         self.num_batches -= 1
         return min(active, self.num_batches - 1), self.num_batches
+
+    def load_filter_file(self, name, active):
+        """
+        Loads the filters for every batch from a file,
+        which replaces the existing batches. The active
+        batch stays the same if it is still in the file,
+        otherwise the first batch becomes active.
+        :param name: the name of the json file
+        :param active: the index of the active batch
+        :returns: the index of the active batch and
+        the number of batches
+        :raises GUIError: if the filter file cannot be read
+        """
+        if not name or name == 'None':
+            # the file browser was cancelled
+            return no_update, no_update
+        self.num_batches = self._filters.load_filter_file(name)
+        if active is None or active >= self.num_batches:
+            active = 0
+        return active, self.num_batches

@@ -3,6 +3,10 @@ from dash import Input, Output, State, callback, dcc, html
 
 from MNeuEventGUI.view_template import ViewTemplate
 
+# the ID of the store for the name of a filter file to load
+# (the store is in the filter widget)
+FILTER_FILE = 'filter_file'
+
 
 def icon_button(icon, component_id, title, disabled=False):
     """
@@ -133,3 +137,11 @@ class BatchView(ViewTemplate):
                  Input(remove, 'n_clicks'),
                  State(active, 'value'),
                  prevent_initial_call=True)(presenter.remove_batch)
+
+        # a filter file holds every batch, so loading it
+        # can change the number of batches
+        callback([Output(active, 'value', allow_duplicate=True),
+                  Output(num_batches, 'data', allow_duplicate=True)],
+                 Input(FILTER_FILE, 'data'),
+                 State(active, 'value'),
+                 prevent_initial_call=True)(presenter.load_filter_file)
