@@ -2,14 +2,13 @@ import dash_bootstrap_components as dbc
 from dash import Input, Output, State, callback, dcc, html
 
 from MNeuEventGUI.batch.presenter import ACTIVE, NUM_BATCHES
+from MNeuEventGUI.batch.view import FILTER_FILE
 from MNeuEventGUI.table.view import ADD, CHANGED_STATE
 from MNeuEventGUI.time.view import DROPDOWN
 from MNeuEventGUI.view_template import ViewTemplate
 
 # the ID of the filter widget
 FILTERS = 'filters'
-# the ID of the store for the name of a filter file to load
-FILTER_FILE = 'filter_file'
 
 # the IDs and titles of the accordions for the filters
 TIME_ITEM, TIME_TITLE = 'time_filters', 'Time filters'
@@ -121,12 +120,6 @@ class FilterView(ViewTemplate):
                   Input(log_table, 'rowData'),
                   Input(amp, 'value')],
                  prevent_initial_call=True)(presenter.filter_titles)
-
-        # load a filter file into the active batch
-        callback(widgets,
-                 Input(FILTER_FILE, 'data'),
-                 active,
-                 prevent_initial_call=True)(presenter.load_filter_file)
 
         # show filename if filter data is equal to that in the file
         callback(Output(title, 'hidden'),

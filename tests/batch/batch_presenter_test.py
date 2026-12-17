@@ -1,5 +1,6 @@
 import unittest
 
+from dash import no_update
 from MNeuEventLib import BatchData
 
 from MNeuEventGUI.batch.presenter import (
@@ -13,7 +14,8 @@ from MNeuEventGUI.batch.presenter import (
 from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 from MNeuEventGUI.utils.errors import GUIError
-from tests.data_paths import FILE
+from tests.data_files.filters import LOAD_FILTER_BATCHES
+from tests.data_paths import FILE, FILTER
 
 # the tests use several batches
 NUM_BATCHES = 3
@@ -170,6 +172,62 @@ class BatchPresenterTest(TestHelper):
         self.presenter.remove_batch(None, 0)
         self.assertEqual(batch_searches(self.presenter.batch_options()),
                          [(0, 'Batch 0'), (1, 'Batch 1')])
+
+    def test_load_filter_file(self):
+        # the file has the same number of batches, so
+        # the active batch stays the same
+        self.assertEqual(self.presenter.load_filter_file(FILTER, 2),
+                         (2, LOAD_FILTER_BATCHES))
+        self.assertEqual(self.presenter.num_batches, LOAD_FILTER_BATCHES)
+        self.assertEqual(list(self.data._dict(2)['time_filters']),
+                         ['third'])
+
+    def test_load_filter_file_fewer_batches(self):
+        presenter, data = self.make_presenter(LOAD_FILTER_BATCHES + 2)
+        # the active batch is not in the file, so the first is active
+        self.assertEqual(
+            presenter.load_filter_file(FILTER, LOAD_FILTER_BATCHES + 1),
+            (0, LOAD_FILTER_BATCHES))
+        self.assertEqual(len(data), LOAD_FILTER_BATCHES)
+        self.assertEqual(batch_searches(presenter.batch_options()),
+                         [(k, f'Batch {k}')
+                          for k in range(LOAD_FILTER_BATCHES)])
+        # the previous, next and remove buttons are enabled
+        self.assertEqual(presenter.batch_controls()[1:],
+                         (False, False, False))
+
+    def test_load_filter_file_more_batches(self):
+        presenter, data = self.make_presenter(1)
+        self.assertEqual(presenter.load_filter_file(FILTER, 0),
+                         (0, LOAD_FILTER_BATCHES))
+        self.assertEqual(len(data), LOAD_FILTER_BATCHES)
+        self.assertEqual(len(presenter._filters._batches),
+                         LOAD_FILTER_BATCHES)
+
+    def test_load_filter_file_cancelled(self):
+        self.assertEqual(self.presenter.load_filter_file('None', 1),
+                         (no_update, no_update))
+        self.assertEqual(self.presenter.load_filter_file(None, 1),
+                         (no_update, no_update))
+        self.assertEqual(self.presenter.num_batches, NUM_BATCHES)
+
+    def test_load_filter_file_fail(self):
+        with self.assertRaises(GUIError):
+            self.presenter.load_filter_file('nonexistent.json', 1)
+        self.assertEqual(self.presenter.num_batches, NUM_BATCHES)
+
+    @staticmethod
+    def make_presenter(num_batches):
+        """
+        :param num_batches: the number of batches
+        :returns: a batch presenter with data, and the data
+        """
+        data = BatchData(FILE, 64, num_batches)
+        filters = FilterPresenter(num_batches)
+        filters.set_data(data)
+        presenter = BatchPresenter(filters, num_batches)
+        presenter.set_data(data)
+        return presenter, data
 
 
 if __name__ == '__main__':

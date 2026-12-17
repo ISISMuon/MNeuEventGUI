@@ -330,33 +330,29 @@ class FilterPresenter(PresenterTemplate):
             state['n_events'] = self.n_events(index)
         return self.n_events_text(batch)
 
-    def load_filter_file(self, name, batch):
+    def load_filter_file(self, name):
         """
-        Loads the filters from a file into
-        the active batch.
+        Loads the filters for every batch from a file.
+        The file holds all of the batches, so it decides
+        how many batches there are.
         :param name: the name of the json file
-        :param batch: the index of the active batch
-        :returns: the values for the filters and settings
-        (see values), the name of the file and the
-        number of events
+        :returns: the number of batches in the file
         :raises GUIError: if the filter file cannot be read
         """
-        if not name or name == 'None':
-            return (no_update,) * 10
         try:
-            self._data.load_filters(batch, name)
-            values = self.values(batch)
+            self._data.load_filters('all', name)
         except Exception as error:
             raise GUIError(f'The filter file {name} '
                            f'could not be loaded.') from error
 
-        # record the file's values, so we know if the GUI
-        # still matches the file that was loaded
-        state = self._batches[batch]
-        state['file'] = name
-        state['time'], state['log'], state['amp'] = values[:3]
+        # record the file's values for each batch, so we know
+        # if the GUI still matches the file that was loaded
+        self._batches = [new_batch_state() for _ in range(len(self._data))]
+        for batch, state in enumerate(self._batches):
+            state['file'] = name
+            state['time'], state['log'], state['amp'] = self.values(batch)[:3]
         print('loading filters ....')
-        return (*values, name, self.uncount(batch))
+        return len(self._batches)
 
     def update_N_events(self, update: list[dict], current_str: str,
                         batch) -> str:
