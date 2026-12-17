@@ -361,19 +361,23 @@ class LogPresenter(TablePresenter):
         # contrary to the Dash docs, the new value is "value" not "newValue"
         new_data = info[0]["data"]
         new_name = new_data["Name_" + self.ID]
+        new_min, new_max = self.handle_range(
+            new_data["y0_" + self.ID],
+            new_data["yN_" + self.ID]
+                )
 
         if new_name == row_name:
             self.data.edit_log_filter(batch, row_name,
                                       new_data["sample_" + self.ID],
-                                      new_data["y0_" + self.ID],
-                                      new_data["yN_" + self.ID])
+                                      new_min,
+                                      new_max)
         else:
             # filters cannot be renamed, so replace it
             self.data.remove_log_filter(batch, row_name)
             self.data.add_log_filter(batch, new_name,
                                      new_data["sample_" + self.ID],
-                                     new_data["y0_" + self.ID],
-                                     new_data["yN_" + self.ID])
+                                     new_min,
+                                     new_max)
 
         return self.load(self.batch_filters(batch))
 
