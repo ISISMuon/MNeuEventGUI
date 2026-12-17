@@ -1,5 +1,5 @@
 [build-system]
-requires = ['cython', 'numpy', 'setuptools', 'pyside6']
+requires = ['numpy', 'setuptools', 'pyside6']
 build-backend = 'setuptools.build_meta'
 
 [tool.setuptools]
