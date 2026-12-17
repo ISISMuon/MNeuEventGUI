@@ -57,6 +57,15 @@ class TablePresenterTest(TestHelper):
         with self.assertRaises(NotImplementedError):
             self.presenter.edit_row(info, [make_row('default_1', 42)], 0)
 
+    def test_handle_range(self):
+        cases = [((1., 2.), (1., 2.)),
+                 ((2., 1.), (1., 2.)),
+                 ((3., 3.), (3., 3.))]
+        for (start, end), expected in cases:
+            with self.subTest(start=start, end=end):
+                self.assertEqual(self.presenter.handle_range(start, end),
+                                 expected)
+
     def test_validate(self):
         row = [{'rowIndex': 0, 'rowId': '0',
                 'data': make_row('default', 42),

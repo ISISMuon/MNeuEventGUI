@@ -167,11 +167,11 @@ class LogPresenterTest(TestHelper):
                         'mag_field', 'I', 'between',
                         I_MIN, I_MAX, 0.5, 0.8)
 
-    def test_edit_row_clamps_values(self):
-        # log_default_1 runs from 36. to 37., so each new value is invalid
-        # and gets clamped to an epsilon beyond the other end
-        cases = [('y0_log-table', 38., (37. - 1e-6, 37.)),
-                 ('yN_log-table', 35., (36., 36. + 1e-6))]
+    def test_edit_row_swaps_inverted_range(self):
+        # log_default_1 runs from 36. to 37., so each new value inverts
+        # the range and the min and max get swapped
+        cases = [('y0_log-table', 38., (37., 38.)),
+                 ('yN_log-table', 35., (35., 36.))]
         for col, new_value, (y0, yN) in cases:
             with self.subTest(col=col):
                 table = self.add_filters()

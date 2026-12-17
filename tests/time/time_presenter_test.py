@@ -187,11 +187,11 @@ class TimePresenterTest(TestHelper):
                                         'Start_time-table': 700,
                                         'End_time-table': 900}])
 
-    def test_edit_row_clamps_values(self):
-        # default_2 runs from 800 to 1000, so each new value is invalid
-        # and gets clamped to an epsilon beyond the other end
-        cases = [('Start_time-table', 1200, (1000 - 1e-6, 1000)),
-                 ('End_time-table', 600, (800, 800 + 1e-6))]
+    def test_edit_row_swaps_inverted_range(self):
+        # default_2 runs from 800 to 1000, so each new value inverts
+        # the range and the start and end get swapped
+        cases = [('Start_time-table', 1200, (1000, 1200)),
+                 ('End_time-table', 600, (600, 800))]
         for col, new_value, (start, end) in cases:
             with self.subTest(col=col):
                 table = self.add_filters()
