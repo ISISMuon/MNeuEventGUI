@@ -140,6 +140,17 @@ class TablePresenter(PresenterTemplate):
         """
         raise NotImplementedError
 
+    def handle_range(self, start: float, end: float) -> (float, float):
+        """
+        Check the start of a range is below the end and swap them otherwise.
+        :param start: the start of the range.
+        :param end: the end of the range.
+        :returns: The start and end adjusted to ensure start < end.
+        """
+        if start > end:
+            return end, start
+        return start, end
+
     @property
     def _delete_row_col(self):
         """
