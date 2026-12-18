@@ -44,44 +44,43 @@ EDITED = BATCH_ID + 'edited'
 # the number of batches (filter sets) the GUI starts with
 INITIAL_BATCHES = 1
 
-# the default colours for the batches, these are reused if there
-# are more batches than colours. They are in lower case, like the
-# colour picker's, so that colours can be compared directly.
+# the default colours for the batches
+# these are reused if there are more batches than colours
 BATCH_COLOURS = [colour.lower() for colour in qualitative.Plotly]
 
-# the default name of a batch, numbered by a counter that only goes
-# up (so names are not reused when a batch is removed)
+# the default name of a subrun, numbered by a counter that only goes
+# up (so names are not reused when a subrun is removed)
 DEFAULT_NAME = 'Subrun {}'
 
 
 def default_colour(number):
     """
-    Gets the default colour for a new batch.
-    :param number: the batch's number from the counter
+    Gets the default colour for a new subrun.
+    :param number: the subrun's number from the counter
     (see DEFAULT_NAME)
     :returns: the colour
     """
     return BATCH_COLOURS[number % len(BATCH_COLOURS)]
 
 
-def batch_file_names(file, num_batches):
+def batch_file_names(file, num_subruns):
     """
     Gets the names of the files that are saved for
-    each batch, which have the batch index added
+    each subrun, which have the index added
     before the extension (e.g. out.nxs becomes
     out_001.nxs, out_002.nxs, ...).
     :param file: the name of the file to save to
-    :param num_batches: the number of batches
-    :returns: the name of the file for each batch
+    :param num_batches: the number of subruns
+    :returns: the name of the file for each subrun
     """
     stem, ext = os.path.splitext(file)
-    return [f'{stem}_{(index+1):03d}{ext}' for index in range(num_batches)]
+    return [f'{stem}_{(index+1):03d}{ext}' for index in range(num_subruns)]
 
 
 class BatchPresenter(PresenterTemplate):
     """
     A class for the presenter of the bar for choosing,
-    adding, removing and editing batches. This follows the
+    adding, removing and editing subruns. This follows the
     MVP pattern.
     """
     ID = BATCH_ID
@@ -103,14 +102,11 @@ class BatchPresenter(PresenterTemplate):
         self._filters = filters
         self.num_batches = num_batches
         self._replace_data = replace_data
-        # the colour of each batch (none until there is data)
+        # the colour of each subrun (none until there is data)
         self._colours = []
-        # the counter for the names and colours of new batches
+        # the counter for the names and colours of new subruns
         self._next_number = 0
-        # the values for the EDITED store
         self._edits = count(1)
-        # the sweep wizard makes the batches from sweeps over
-        # time and sample logs, replacing the existing filters
         self.wizard = SweepWizardPresenter(filters.has_filters,
                                            lambda: self._data)
         self._view = BatchView(self)
