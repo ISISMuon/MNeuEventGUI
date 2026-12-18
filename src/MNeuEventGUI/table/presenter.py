@@ -1,7 +1,6 @@
 from collections import Counter
 from itertools import count
 
-from MNeuEventGUI.batch.presenter import batch_label
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.table.view import TableView
 from MNeuEventGUI.utils.errors import GUIError
@@ -81,7 +80,7 @@ class TablePresenter(PresenterTemplate):
         user knows which batch the error came from
         :raises GUIError: always
         """
-        raise GUIError(f'{batch_label(batch)}: {msg}',
+        raise GUIError(f'{self.data.labels[batch]}: {msg}',
                        {self.ID: {'rowData': data}})
 
     def validate(self, row, data, batch):
