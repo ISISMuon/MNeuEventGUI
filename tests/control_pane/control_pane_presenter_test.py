@@ -247,6 +247,7 @@ class ControlPanePresenterTest(TestHelper):
         self.presenter.make_plot(time_data,
                                  [],
                                  False,
+                                 0,
                                  0)
 
         self.assertMockOnce(self.presenter.add_time_filter_lines,
@@ -270,6 +271,7 @@ class ControlPanePresenterTest(TestHelper):
             self.presenter.make_plot(time_data,
                                      [],
                                      False,
+                                     0,
                                      0)
 
         # batch 0 keeps no data, so it has nothing to shade
