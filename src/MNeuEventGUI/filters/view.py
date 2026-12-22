@@ -10,6 +10,8 @@ from MNeuEventGUI.view_template import ViewTemplate
 FILTERS = 'filters'
 # the ID of the store for the name of a filter file to load
 FILTER_FILE = 'filter_file'
+# the ID of the accordion holding the filters
+FILTER_ACCORDION = 'filter_accordion'
 
 # the IDs and titles of the accordions for the filters
 TIME_ITEM, TIME_TITLE = 'time_filters', 'Time filters'
@@ -34,10 +36,11 @@ class FilterView(ViewTemplate):
         :returns: the layout of the widget's
         GUI.
         """
-        accordion = dbc.Accordion([
+        accordion = dbc.Accordion(id=FILTER_ACCORDION, children=[
             dbc.AccordionItem(
                 [presenter._time.layout],
                 id=presenter.component_id(TIME_ITEM),
+                item_id=TIME_ITEM,
                 title=self.filter_title(TIME_TITLE, 0)),
             dbc.AccordionItem(
                 [presenter._log.layout],
