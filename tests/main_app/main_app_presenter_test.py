@@ -371,7 +371,7 @@ class MainAppPresenterTest(TestHelper):
         :param counts: the expected counts for each batch
         """
         for k, count in enumerate(counts):
-            file_name = os.path.join(directory, f'test_{k}.nxs')
+            file_name = os.path.join(directory, f'test_{(k+1):03d}.nxs')
             self.assertTrue(os.path.isfile(file_name))
             with h5py.File(file_name, 'r') as file:
                 tmp = file['raw_data_1']['instrument']['detector_1']
@@ -392,7 +392,7 @@ class MainAppPresenterTest(TestHelper):
         name = app.save_data('n' + file_name, 0)
         # the names of the files that are actually written
         self.assertEqual(name.split(', '),
-                         [os.path.join(directory, f'test_{k}.nxs')
+                         [os.path.join(directory, f'test_{(k+1):03d}.nxs')
                           for k in range(app.control.num_batches)])
         return directory
 

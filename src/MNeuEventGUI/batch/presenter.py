@@ -53,13 +53,13 @@ def batch_file_names(file, num_batches):
     Gets the names of the files that are saved for
     each batch, which have the batch index added
     before the extension (e.g. out.nxs becomes
-    out_0.nxs, out_1.nxs, ...).
+    out_001.nxs, out_002.nxs, ...).
     :param file: the name of the file to save to
     :param num_batches: the number of batches
     :returns: the name of the file for each batch
     """
     stem, ext = os.path.splitext(file)
-    return [f'{stem}_{index}{ext}' for index in range(num_batches)]
+    return [f'{stem}_{(index+1):03d}{ext}' for index in range(num_batches)]
 
 
 class BatchPresenter(PresenterTemplate):
