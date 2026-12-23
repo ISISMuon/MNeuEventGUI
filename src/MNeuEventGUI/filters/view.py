@@ -17,6 +17,7 @@ FILTER_ACCORDION = 'filter_accordion'
 TIME_ITEM, TIME_TITLE = 'time_filters', 'Time filters'
 LOG_ITEM, LOG_TITLE = 'log_filters', 'Sample Log filters'
 AMP_ITEM, AMP_TITLE = 'amp_filter', 'Amplitude filter'
+CALC_BUTTON = 'calc_btn'
 
 NUM = 'Events in this batch: '
 NC = 'Not Calculated'
@@ -67,7 +68,7 @@ class FilterView(ViewTemplate):
                      className='overflow-auto',
                      style={'flex': '1 1 auto', 'minHeight': 0}),
             dbc.Button('Calculate',
-                       id=presenter.component_id('calc_btn'),
+                       id=CALC_BUTTON,
                        color='primary',
                        className='me-md-2 mt-2 flex-shrink-0'),
             html.P(self.no_events_str,

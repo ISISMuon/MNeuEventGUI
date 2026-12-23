@@ -17,7 +17,7 @@ from dash import (
 
 from MNeuEventGUI.table.view import ADD
 from MNeuEventGUI.time.presenter import TIME_TABLE
-from MNeuEventGUI.tutorials.model import all_tutorials
+from MNeuEventGUI.tutorials.data import all_tutorials
 from MNeuEventGUI.view_template import ViewTemplate
 
 # the IDs of the tutorial components
@@ -35,7 +35,7 @@ BACK, NEXT, CLOSE = 'tutorial_back', 'tutorial_next', 'tutorial_close'
 # the Add button is disabled until data is loaded, so it
 # tells us if a tutorial can sensibly be run
 DATA_LOADED = (TIME_TABLE + ADD, 'disabled')
-NO_DATA = "Load a file before starting a tutorial."
+NO_DATA = "Load a file before starting this tutorial."
 
 
 class TutorialsView(ViewTemplate):
@@ -181,7 +181,7 @@ class TutorialsView(ViewTemplate):
             if not triggered['value']:
                 # the rows were re-rendered, rather than clicked
                 return no_update, no_update, no_update
-            if no_data:
+            if no_data and tutorials[trigger['index']].needs_data:
                 return state, True, NO_DATA
             return {'tutorial': trigger['index'], 'step': 0,
                     'furthest': 0}, False, ""

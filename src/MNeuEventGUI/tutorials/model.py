@@ -1,18 +1,13 @@
 """
-The registry of existing app tutorials.
+Data structures for app tutorials.
 
-The namespace of this file is used as a tutorial registry.
+The tutorials themselves are in `tutorial_data`.
 
 A tutorial is a list of `TutorialStep`s,
 which are each a component and help text.
 """
 from dataclasses import dataclass
 
-from MNeuEventGUI.filters.view import FILTER_ACCORDION, TIME_ITEM
-from MNeuEventGUI.table.view import ADD
-from MNeuEventGUI.time.presenter import TIME_TABLE
-
-__all__ = ["basic_time"]
 
 @dataclass
 class TutorialStep:
@@ -50,45 +45,11 @@ class Tutorial:
         A short blurb for the tutorial.
     steps: list[TutorialStep]
         The steps of the tutorial.
+    needs_data: bool
+        If True (the default), the tutorial can only be started
+        once data has been loaded.
     """
     name: str
     blurb: str
     steps: list[TutorialStep]
-
-basic_time = Tutorial(
-    name="Add a time filter",
-    blurb="This tutorial will show you how to add a time filter to your data.",
-    steps=[
-        TutorialStep(
-            component=TIME_ITEM,
-            text="The time filters are located in the Time Filters tab. "
-            "Click it to open it.",
-            advance_on=(FILTER_ACCORDION, 'active_item', TIME_ITEM),
-            required=True
-            ),
-        TutorialStep(
-            component=TIME_TABLE + ADD,
-            text="To add a time filter, press the Add button in the tab.",
-            advance_on=(TIME_TABLE + ADD, 'n_clicks'),
-            required=True
-            ),
-        TutorialStep(
-            component=TIME_TABLE,
-            text="You can then edit the parameters of your new filter "
-            "in the table."
-            ),
-        TutorialStep(
-            component='calc_btn',
-            text="Finally, to see the number of events in your filtered data, "
-            "hit Calculate.",
-            advance_on=('calc_btn', 'n_clicks')
-            )
-        ]
-        )
-
-
-def all_tutorials():
-    """
-    :returns: the list of registered tutorials, in registry order.
-    """
-    return [globals()[name] for name in __all__]
+    needs_data: bool = True

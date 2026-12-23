@@ -13,6 +13,9 @@ from MNeuEventGUI.view_template import ViewTemplate
 CONTROLS = 'controls'
 # the ID of the message shown over the controls, and its text
 CONTROLS_MSG = 'controls_message'
+# the ID prefix of the main plot area, and the ID of its plot
+MAIN_PLOT_AREA = 'main'
+MAIN_PLOT = MAIN_PLOT_AREA + PLOT
 NO_DATA = 'Load event data to get started.'
 
 
@@ -105,7 +108,7 @@ class ControlPaneView(ViewTemplate):
         Set the callbacks for the widget
         :param pressenter: the presenter for the widget
         """
-        plot = presenter._plot.component_id(PLOT)
+        plot = MAIN_PLOT
         tooltip = presenter._plot.component_id(TOOLTIP)
 
         # the controls are faded out, under a message asking
