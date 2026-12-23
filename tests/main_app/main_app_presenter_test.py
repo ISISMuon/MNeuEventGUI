@@ -9,6 +9,7 @@ import h5py
 import numpy as np
 import pytest
 from dash import no_update
+from MNeuEventLib import BatchData
 
 from MNeuEventGUI.main_app.presenter import MainAppPresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
@@ -389,7 +390,7 @@ class MainAppPresenterTest(TestHelper):
 
         directory = self.make_temp_dir()
         file_name = os.path.join(directory, 'test.nxs')
-        name = app.save_data('n' + file_name, 0)
+        name = app.save_data('n' + file_name)
         # the names of the files that are actually written
         self.assertEqual(name.split(', '),
                          [os.path.join(directory, f'test_{(k+1):03d}.nxs')
@@ -424,20 +425,25 @@ class MainAppPresenterTest(TestHelper):
         directory = self.save_nxs(app)
         self.assert_saved_counts(directory, [64147, 5755, 23745])
 
-    def test_save_filters_active_batch(self):
+    def test_save_filters_all_batches(self):
         app = MainAppPresenter(dummy_open, NUM_BATCHES)
         _ = app.load_nxs(FILE, DEBUG, 0)
 
         data = app.load.get_data
-        data.add_time_filter(2, "unit", 1.2, 2)
+        data.add_time_filter(1, "one", 1.2, 2)
+        data.add_time_filter(2, "two", 1.2, 2)
 
         file_name = os.path.join(self.make_temp_dir(), 'filters.json')
-        name = app.save_data('j' + file_name, 2)
+        name = app.save_data('j' + file_name)
         self.assertEqual(name, file_name)
 
-        # load into another batch to check the contents
-        data.load_filters(0, file_name)
-        self.assertEqual(list(data._dict(0)['time_filters']), ['unit'])
+        # load into a new data object to check the contents
+        other = BatchData(FILE, 64, 1)
+        other.load_filters('all', file_name)
+        self.assertEqual(len(other), NUM_BATCHES)
+        self.assertEqual([list(other._dict(k)['time_filters'])
+                          for k in range(NUM_BATCHES)],
+                         [[], ['one'], ['two']])
 
     def test_save_filters_after_removing_a_batch(self):
         app = MainAppPresenter(dummy_open, NUM_BATCHES)
@@ -449,10 +455,32 @@ class MainAppPresenterTest(TestHelper):
         data.add_time_filter(1, "unit", 1.2, 2)
 
         file_name = os.path.join(self.make_temp_dir(), 'filters.json')
-        app.save_data('j' + file_name, 1)
+        app.save_data('j' + file_name)
 
-        data.load_filters(0, file_name)
-        self.assertEqual(list(data._dict(0)['time_filters']), ['unit'])
+        other = BatchData(FILE, 64, 1)
+        other.load_filters('all', file_name)
+        self.assertEqual(len(other), NUM_BATCHES - 1)
+        self.assertEqual(list(other._dict(1)['time_filters']), ['unit'])
+
+    def test_save_and_load_filters(self):
+        """
+        A saved filter file restores every batch.
+        """
+        app = MainAppPresenter(dummy_open, NUM_BATCHES)
+        _ = app.load_nxs(FILE, DEBUG, 0)
+        app.load.get_data.add_time_filter(2, "unit", 1.2, 2)
+
+        file_name = os.path.join(self.make_temp_dir(), 'filters.json')
+        app.save_data('j' + file_name)
+
+        # load into an app with a different number of batches
+        other = MainAppPresenter(dummy_open)
+        _ = other.load_nxs(FILE, DEBUG, 0)
+        self.assertEqual(other.control._batch.load_filter_file(file_name, 0),
+                         (0, NUM_BATCHES))
+        self.assertEqual(other.control.num_batches, NUM_BATCHES)
+        self.assertEqual(
+            list(other.load.get_data._dict(2)['time_filters']), ['unit'])
 
     def test_load_nxs_uses_current_batches(self):
         app = MainAppPresenter(dummy_open)
@@ -462,7 +490,7 @@ class MainAppPresenterTest(TestHelper):
 
     def test_save_none(self):
         app = MainAppPresenter(dummy_open, NUM_BATCHES)
-        result = app.save_data('None', 0)
+        result = app.save_data('None')
         self.assertEqual(result, '')
 
 

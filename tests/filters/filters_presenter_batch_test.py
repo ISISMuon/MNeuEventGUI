@@ -1,3 +1,6 @@
+import os
+import shutil
+import tempfile
 import unittest
 from unittest import mock
 
@@ -9,6 +12,7 @@ from MNeuEventGUI.amp.presenter import BASELINE
 from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.test_helpers.unit_test import TestHelper
 from MNeuEventGUI.utils.errors import GUIError
+from tests.data_files.filters import LOAD_FILTER_BATCHES
 from tests.data_paths import FILE, FILTER
 
 TT = '_time-table'
@@ -61,8 +65,13 @@ class FilterPresenterBatchTest(TestHelper):
             FilterPresenter(2).load_batch_values(1, 2)
 
     def test_load_filter_file(self):
+        # the file has more batches than the data had
+        self.assertEqual(self.presenter.load_filter_file(FILTER),
+                         LOAD_FILTER_BATCHES)
+        self.assertEqual(len(self.data), LOAD_FILTER_BATCHES)
+
         (time_data, log_data, amp, state, min_time, max_time, num_bins,
-         _, name, n_events) = self.presenter.load_filter_file(FILTER, 1)
+         _, name, n_events) = self.presenter.load_batch_values(1)
         self.assertEqual(len(time_data), 2)
         self.assertEqual(len(log_data), 1)
         self.assertEqual(amp, 3.14)
@@ -72,29 +81,47 @@ class FilterPresenterBatchTest(TestHelper):
         self.assertEqual(sorted(self.data._dict(1)['time_filters']),
                          ['first', 'second'])
         self.assertEqual(self.data._dict(0)['time_filters'], {})
+        self.assertEqual(list(self.data._dict(2)['time_filters']),
+                         ['third'])
         # matches the file, so the file name is shown
         self.assertFalse(self.presenter.show_file(FILTER, time_data,
                                                   log_data, amp, min_time,
                                                   max_time, num_bins, 1))
-        # the file name is only shown for its batch
-        self.assertEqual(self.presenter.load_batch_values(1)[8], FILTER)
-        self.assertEqual(self.presenter.load_batch_values(0)[8], '')
+        # every batch came from the file
+        for batch in range(LOAD_FILTER_BATCHES):
+            self.assertEqual(self.presenter.load_batch_values(batch)[8],
+                             FILTER)
+
+    def test_load_filter_file_fewer_batches(self):
+        presenter = FilterPresenter(4)
+        data = BatchData(FILE, 64, 4)
+        presenter.set_data(data)
+        self.assertEqual(presenter.load_filter_file(FILTER),
+                         LOAD_FILTER_BATCHES)
+        self.assertEqual(len(data), LOAD_FILTER_BATCHES)
+        self.assertEqual(len(presenter._batches), LOAD_FILTER_BATCHES)
 
     def test_load_filter_file_fail(self):
         bad_file = 'nonexistent_filters.json'
         with self.assertRaises(GUIError) as context:
-            self.presenter.load_filter_file(bad_file, 1)
+            self.presenter.load_filter_file(bad_file)
 
         self.assertEqual(str(context.exception),
                          f'The filter file {bad_file} could not be loaded.')
         # the original error is kept, so the user can see it
         self.assertTrue(isinstance(context.exception.__cause__,
                                    RuntimeError))
+        # the batches are unchanged
+        self.assertEqual(len(self.presenter._batches), 2)
 
-    def test_load_filter_file_none(self):
-        # the file browser was cancelled
-        self.assertEqual(self.presenter.load_filter_file('None', 1),
-                         (no_update,) * 10)
+    def test_load_filter_file_single_batch_file(self):
+        # a file saved for one batch is not a file for every batch
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory)
+        single = os.path.join(directory, 'single.json')
+        self.data.save_filters(0, single)
+        with self.assertRaises(GUIError):
+            self.presenter.load_filter_file(single)
 
     def test_show_file_no_file(self):
         self.assertTrue(self.presenter.show_file('', [], [], 0,
@@ -194,11 +221,17 @@ class FilterPresenterBatchTest(TestHelper):
                          ('', self.presenter.no_events_str))
 
     def test_remove_batch(self):
-        self.presenter.load_filter_file(FILTER, 1)
+        self.presenter.load_filter_file(FILTER)
         self.presenter.remove_batch(0)
         self.data.remove_batch(0)
-        # the later batch moves down
-        self.assertEqual(self.presenter.load_batch_values(0)[8], FILTER)
+        # the later batches move down, keeping the file's values
+        time_data, log_data, amp, _, min_time, max_time, num_bins, \
+            _, name, _ = self.presenter.load_batch_values(0)
+        self.assertEqual(len(time_data), 2)
+        self.assertEqual(name, FILTER)
+        self.assertFalse(self.presenter.show_file(name, time_data,
+                                                  log_data, amp, min_time,
+                                                  max_time, num_bins, 0))
 
     def test_has_filters(self):
         self.assertFalse(self.presenter.has_filters())

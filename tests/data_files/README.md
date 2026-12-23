@@ -10,6 +10,6 @@ it is important that when these files are updated they are tested directly
 HIFI42.nxs: saved single period data, only works with Wimda, no sample logs
 HIFI51.nxs: saved multiperiod data, only works with Wimda, no sample logs
 
-`filters.py` contains a BatchData object which is used to create a file `load_filters.json`
-used by the tests. It is generated and deleted by `pytest` using setup and teardown in
+`filters.py` contains a BatchData object which is used to create a file `load_filter.json`
+(holding the filters for all of its subruns) used by the tests. It is generated and deleted by `pytest` using setup and teardown in
 the file `conftest.py`.
