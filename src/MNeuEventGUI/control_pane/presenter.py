@@ -7,7 +7,7 @@ from MNeuEventGUI.batch.presenter import (
     batch_colour,
     batch_label,
 )
-from MNeuEventGUI.control_pane.view import ControlPaneView
+from MNeuEventGUI.control_pane.view import MAIN_PLOT_AREA, ControlPaneView
 from MNeuEventGUI.filters.presenter import FilterPresenter
 from MNeuEventGUI.load_bar.presenter import file_loaded
 from MNeuEventGUI.log.presenter import LOG_TABLE
@@ -36,7 +36,7 @@ class ControlPanePresenter(PresenterTemplate):
         self._data = None
         self._filters = FilterPresenter(num_batches)
         self._batch = BatchPresenter(self._filters, num_batches)
-        self._plot = PlotAreaPresenter('main', fill=True)
+        self._plot = PlotAreaPresenter(MAIN_PLOT_AREA, fill=True)
         self._view = ControlPaneView(self)
 
     @property

@@ -2,6 +2,7 @@ from MNeuEventLib import BatchData
 
 from MNeuEventGUI.load_bar.view import LoadBarView
 from MNeuEventGUI.presenter_template import PresenterTemplate
+from MNeuEventGUI.tutorials.presenter import TutorialsPresenter
 
 
 def file_loaded(name):
@@ -23,6 +24,7 @@ class LoadBarPresenter(PresenterTemplate):
         """
         Creates a load bar presenter
         """
+        self.tutorials = TutorialsPresenter()
         self._view = LoadBarView(self)
         self._data = None
         self.name = ''

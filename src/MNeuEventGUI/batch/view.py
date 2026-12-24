@@ -3,6 +3,15 @@ from dash import Input, Output, State, callback, dcc, html
 
 from MNeuEventGUI.view_template import ViewTemplate
 
+# the ID for the dropdown
+BATCH_DROPDOWN = "batch-dropdown"
+# the ID for the 'next batch' arrow
+NEXT_ARROW = "next-arrow"
+# the ID for the 'add' button
+ADD_SUBRUN = "add-subrun"
+# the ID for the n subruns store
+N_SUBRUNS = "n-subruns"
+
 
 def icon_button(icon, component_id, title, disabled=False):
     """
@@ -42,22 +51,22 @@ class BatchView(ViewTemplate):
         (options, prev_disabled, next_disabled,
          remove_disabled) = presenter.batch_controls()
         return html.Div([
-            dcc.Store(id=presenter.component_id('count'),
+            dcc.Store(id=N_SUBRUNS,
                       data=presenter.num_batches),
             icon_button('bi-chevron-left', presenter.component_id('prev'),
                         'Previous batch', prev_disabled),
             dcc.Dropdown(options,
                          active,
-                         id=presenter.component_id('select'),
+                         id=BATCH_DROPDOWN,
                          clearable=False,
                          searchable=True,
                          placeholder='Search batches',
                          # the bar wraps rather than squeezing the
                          # dropdown too narrow to read a batch's name
                          style={'flex': '1 1 auto', 'minWidth': '6rem'}),
-            icon_button('bi-chevron-right', presenter.component_id('next'),
+            icon_button('bi-chevron-right', NEXT_ARROW,
                         'Next batch', next_disabled),
-            icon_button('bi-plus-lg', presenter.component_id('add'),
+            icon_button('bi-plus-lg', ADD_SUBRUN,
                         'Add a batch'),
             icon_button('bi-trash', presenter.component_id('remove'),
                         'Remove this batch', remove_disabled),
@@ -97,11 +106,11 @@ class BatchView(ViewTemplate):
         removing batches.
         :param presenter: the presenter for the widget
         """
-        active = presenter.component_id('select')
-        num_batches = presenter.component_id('count')
+        active = BATCH_DROPDOWN
+        num_batches = N_SUBRUNS
         prev = presenter.component_id('prev')
-        next_ = presenter.component_id('next')
-        add = presenter.component_id('add')
+        next_ = NEXT_ARROW
+        add = ADD_SUBRUN
         remove = presenter.component_id('remove')
 
         # the dropdown options and buttons depend on

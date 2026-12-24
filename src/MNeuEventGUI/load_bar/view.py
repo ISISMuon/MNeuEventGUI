@@ -37,8 +37,12 @@ class LoadBarView(ViewTemplate):
                        n_clicks=0, className='me-md-2'),
             html.Div(id=FILE_NAME, className='me-md-2'),
 
+            html.Div([
+            dbc.Button(id='tutorials', color='primary',
+                       n_clicks=0, className='bi-question-circle-fill'),
             dbc.Button(id='settings', color='primary',
-                       n_clicks=0, className='bi-gear-fill ms-auto'),
+                       n_clicks=0, className='bi-gear-fill'),
+            ], className="d-grid gap-2 mb-2 d-md-flex flex-shrink-0 ms-auto"),
             # code for the settings pop-up
             dbc.Modal(
                       [dbc.ModalHeader(dbc.ModalTitle("Settings")),
@@ -53,7 +57,9 @@ class LoadBarView(ViewTemplate):
                        ],
                       id="settings_pop_up",
                       is_open=False,
-                     )
+                     ),
+            # code for the tutorials pop-up
+            presenter.tutorials.layout
             ], className="d-grid gap-2 mb-2 d-md-flex "
                          "justify-content-md-start flex-shrink-0")
 
@@ -68,6 +74,11 @@ class LoadBarView(ViewTemplate):
              Output('settings_pop_up', 'is_open'),
              Input('settings', 'n_clicks'),
              prevent_initial_call=True)(self.open_settings)
+
+        callback(
+            Output('tutorials_pop_up', 'is_open'),
+            Input('tutorials', 'n_clicks'),
+            prevent_initial_call=True)(lambda _: True)
 
 
     def open_settings(self, state):

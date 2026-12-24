@@ -10,11 +10,14 @@ from MNeuEventGUI.view_template import ViewTemplate
 FILTERS = 'filters'
 # the ID of the store for the name of a filter file to load
 FILTER_FILE = 'filter_file'
+# the ID of the accordion holding the filters
+FILTER_ACCORDION = 'filter_accordion'
 
 # the IDs and titles of the accordions for the filters
 TIME_ITEM, TIME_TITLE = 'time_filters', 'Time filters'
 LOG_ITEM, LOG_TITLE = 'log_filters', 'Sample Log filters'
 AMP_ITEM, AMP_TITLE = 'amp_filter', 'Amplitude filter'
+CALC_BUTTON = 'calc_btn'
 
 NUM = 'Events in this batch: '
 NC = 'Not Calculated'
@@ -34,10 +37,11 @@ class FilterView(ViewTemplate):
         :returns: the layout of the widget's
         GUI.
         """
-        accordion = dbc.Accordion([
+        accordion = dbc.Accordion(id=FILTER_ACCORDION, children=[
             dbc.AccordionItem(
                 [presenter._time.layout],
                 id=presenter.component_id(TIME_ITEM),
+                item_id=TIME_ITEM,
                 title=self.filter_title(TIME_TITLE, 0)),
             dbc.AccordionItem(
                 [presenter._log.layout],
@@ -64,7 +68,7 @@ class FilterView(ViewTemplate):
                      className='overflow-auto',
                      style={'flex': '1 1 auto', 'minHeight': 0}),
             dbc.Button('Calculate',
-                       id=presenter.component_id('calc_btn'),
+                       id=CALC_BUTTON,
                        color='primary',
                        className='me-md-2 mt-2 flex-shrink-0'),
             html.P(self.no_events_str,

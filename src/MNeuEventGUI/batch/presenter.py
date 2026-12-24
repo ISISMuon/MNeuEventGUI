@@ -10,7 +10,7 @@ import os
 
 from plotly.colors import qualitative
 
-from MNeuEventGUI.batch.view import BatchView
+from MNeuEventGUI.batch.view import BATCH_DROPDOWN, N_SUBRUNS, BatchView
 from MNeuEventGUI.presenter_template import PresenterTemplate
 from MNeuEventGUI.utils.errors import GUIError
 
@@ -18,9 +18,9 @@ from MNeuEventGUI.utils.errors import GUIError
 BATCH_ID = 'batch-'
 # the ID of the dropdown for choosing the active batch.
 # Its value is the index of the active batch.
-ACTIVE = BATCH_ID + 'select'
+ACTIVE = BATCH_DROPDOWN
 # the ID of the store for the number of batches
-NUM_BATCHES = BATCH_ID + 'count'
+NUM_BATCHES = N_SUBRUNS
 
 # the number of batches (filter sets) the GUI starts with
 INITIAL_BATCHES = 1
